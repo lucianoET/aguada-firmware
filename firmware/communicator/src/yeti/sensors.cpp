@@ -48,6 +48,49 @@ static void htu_update(void) {
     if (htu_read(0xF5, 20, &r)) s.rh = constrain(-6.0f + 125.0f * r / 65536.0f, 0.0f, 100.0f);
 }
 
+// ── AHT10 / AHT20 / AHT21 (0x38): disparo 0xAC 33 00, pronto em ~80 ms ──────────
+// AHT10 calibra com 0xE1, AHT2x com 0xBE; tenta os dois até o bit CAL (3) subir.
+#define AHT_ADDR 0x38
+
+static bool aht_init(void) {
+    uint8_t st = 0;
+    for (uint8_t cmd : { 0xE1, 0xBE }) {
+        if (wr(AHT_ADDR, 0x71) && rd(AHT_ADDR, &st, 1) == 1 && (st & 0x08)) return true;
+        Wire.beginTransmission(AHT_ADDR);
+        Wire.write(cmd); Wire.write(0x08); Wire.write(0x00);
+        Wire.endTransmission();
+        delay(20);
+    }
+    return wr(AHT_ADDR, 0x71) && rd(AHT_ADDR, &st, 1) == 1 && (st & 0x08);
+}
+
+static void aht_update(void) {
+    Wire.beginTransmission(AHT_ADDR);
+    Wire.write(0xAC); Wire.write(0x33); Wire.write(0x00);
+    if (Wire.endTransmission() != 0) return;
+    vTaskDelay(pdMS_TO_TICKS(85));
+    uint8_t b[6];
+    if (rd(AHT_ADDR, b, 6) != 6 || (b[0] & 0x80)) return;   // ainda ocupado: pula
+    uint32_t h = ((uint32_t)b[1] << 12) | ((uint32_t)b[2] << 4) | (b[3] >> 4);
+    uint32_t t = ((uint32_t)(b[3] & 0x0F) << 16) | ((uint32_t)b[4] << 8) | b[5];
+    s.rh = constrain(h * 100.0f / 1048576.0f, 0.0f, 100.0f);
+    s.temp_c = t * 200.0f / 1048576.0f - 50.0f;
+}
+
+// ── BMI160: ±2 g (16384 LSB/g), ±250 °/s (131,2 LSB/°/s), 100 Hz ──────────────
+static void bmi_init(void) {
+    wr(s_imu_addr, 0x7E, 0xB6);   // soft reset
+    delay(15);
+    wr(s_imu_addr, 0x7E, 0x11);   // acelerômetro: modo normal
+    delay(5);
+    wr(s_imu_addr, 0x7E, 0x15);   // giroscópio: modo normal
+    delay(85);
+    wr(s_imu_addr, 0x40, 0x28);   // ACC_CONF 100 Hz
+    wr(s_imu_addr, 0x41, 0x03);   // ±2 g
+    wr(s_imu_addr, 0x42, 0x28);   // GYR_CONF 100 Hz
+    wr(s_imu_addr, 0x43, 0x03);   // ±250 °/s
+}
+
 // ── MPU6050/6500/9250: ±2 g, ±250 °/s, DLPF 44 Hz ──────────────────────────────
 static void imu_init(void) {
     wr(s_imu_addr, 0x6B, 0x01);   // acorda, clock do giro X
@@ -58,10 +101,17 @@ static void imu_init(void) {
 
 static void imu_update(void) {
     uint8_t b[14];
-    if (!wr(s_imu_addr, 0x3B) || rd(s_imu_addr, b, 14) != 14) return;
-    auto v = [&](int i) { return (int16_t)(b[i] << 8 | b[i + 1]); };
-    s.ax = v(0) / 16384.0f; s.ay = v(2) / 16384.0f; s.az = v(4) / 16384.0f;
-    s.gx = v(8) / 131.0f;   s.gy = v(10) / 131.0f;  s.gz = v(12) / 131.0f;
+    if (s.bmi) {                  // 0x0C: giro XYZ, depois acel XYZ, little-endian
+        if (!wr(s_imu_addr, 0x0C) || rd(s_imu_addr, b, 12) != 12) return;
+        auto v = [&](int i) { return (int16_t)(b[i + 1] << 8 | b[i]); };
+        s.gx = v(0) / 131.2f;   s.gy = v(2) / 131.2f;   s.gz = v(4) / 131.2f;
+        s.ax = v(6) / 16384.0f; s.ay = v(8) / 16384.0f; s.az = v(10) / 16384.0f;
+    } else {
+        if (!wr(s_imu_addr, 0x3B) || rd(s_imu_addr, b, 14) != 14) return;
+        auto v = [&](int i) { return (int16_t)(b[i] << 8 | b[i + 1]); };
+        s.ax = v(0) / 16384.0f; s.ay = v(2) / 16384.0f; s.az = v(4) / 16384.0f;
+        s.gx = v(8) / 131.0f;   s.gy = v(10) / 131.0f;  s.gz = v(12) / 131.0f;
+    }
 
     // Chacoalhão: |a| longe de 1 g em vários quadros seguidos. Batida: pico isolado.
     static uint8_t hard = 0;
@@ -109,18 +159,37 @@ static void lux_update(void) {
     if (rd(s_lux_addr, b, 2) == 2) s.lux_v = ((uint16_t)b[0] << 8 | b[1]) / 1.2f;
 }
 
+// ── LDR: divisor LDR (3V3 → pino) + YETI_LDR_R (pino → GND) ──────────────────────
+static void ldr_update(void) {
+    float mv = analogReadMilliVolts(YETI_PIN_LDR);
+    if (mv < 5) { s.lux_v = 0; return; }
+    float r = YETI_LDR_R * (3300.0f - mv) / mv;              // resistência do LDR
+    float lux = 10.0f * powf(fmaxf(r, 1.0f) / 10000.0f, -1.0f / 0.7f);
+    s.lux_v = isnan(s.lux_v) ? lux : s.lux_v + (lux - s.lux_v) * 0.3f;
+}
+
 static void sensors_task(void *) {
     uint32_t t_htu = 0, t_lux = 0, t_log = 0;
     for (;;) {
         uint32_t now = millis();
         if (s.imu) imu_update();
         if (s.mpr) mpr_update();
-        if (s.lux && now - t_lux >= 200) { t_lux = now; lux_update(); }
-        if (s.htu && (t_htu == 0 || now - t_htu >= 5000)) { t_htu = now; htu_update(); }
+        if ((s.lux || s.ldr) && now - t_lux >= 200) {
+            t_lux = now;
+            if (s.lux) lux_update(); else ldr_update();
+        }
+        if (s.pir) {
+            s.motion = digitalRead(YETI_PIN_PIR) == HIGH;
+            if (s.motion) s.motion_ms = now;
+        }
+        if ((s.htu || s.aht) && (t_htu == 0 || now - t_htu >= 5000)) {
+            t_htu = now;
+            if (s.htu) htu_update(); else aht_update();
+        }
         if (now - t_log >= 10000) {
             t_log = now;
-            Serial.printf("YETI t=%.1fC rh=%.0f%% lux=%.0f a=(%.2f %.2f %.2f)\n",
-                          s.temp_c, s.rh, s.lux_v, s.ax, s.ay, s.az);
+            Serial.printf("YETI t=%.1fC rh=%.0f%% lux=%.0f a=(%.2f %.2f %.2f) pir=%d\n",
+                          s.temp_c, s.rh, s.lux_v, s.ax, s.ay, s.az, s.pir ? (int)s.motion : -1);
         }
         vTaskDelay(pdMS_TO_TICKS(20));
     }
@@ -138,21 +207,38 @@ void sensors_begin(void) {
         delay(15);
         s.htu = true;
     }
+    if (!s.htu && probe(AHT_ADDR)) {
+        s.aht = aht_init();
+        ESP_LOGI(TAG, "AHT 0x38 %s", s.aht ? "calibrado" : "SEM CALIBRAÇÃO");
+    }
     for (uint8_t a : { 0x68, 0x69 }) {
-        uint8_t who = 0;
-        if (probe(a) && wr(a, 0x75) && rd(a, &who, 1) == 1) {
-            s_imu_addr = a;
-            s.imu = true;
-            ESP_LOGI(TAG, "IMU 0x%02X WHO_AM_I=0x%02X", a, who);
+        if (!probe(a)) continue;
+        uint8_t id = 0, who = 0;
+        s_imu_addr = a;
+        s.imu = true;
+        if (wr(a, 0x00) && rd(a, &id, 1) == 1 && id == 0xD1) {   // CHIP_ID do BMI160
+            s.bmi = true;
+            ESP_LOGI(TAG, "IMU 0x%02X BMI160", a);
+            bmi_init();
+        } else {
+            wr(a, 0x75); rd(a, &who, 1);
+            ESP_LOGI(TAG, "IMU 0x%02X MPU WHO_AM_I=0x%02X", a, who);
             imu_init();
-            break;
         }
+        break;
     }
     for (uint8_t a : { 0x23, 0x5C }) {
         if (probe(a) && wr(a, 0x01) && wr(a, 0x10)) { s_lux_addr = a; s.lux = true; break; }
     }
     if (probe(MPR_ADDR)) { mpr_init(); s.mpr = true; }
-    ESP_LOGI(TAG, "HTU21D %s, IMU %s, BH1750 %s, MPR121 %s", s.htu ? "ok" : "--",
-             s.imu ? "ok" : "--", s.lux ? "ok" : "--", s.mpr ? "ok" : "--");
+    if (!s.lux && YETI_PIN_LDR >= 0) {
+        analogRead(YETI_PIN_LDR); analogSetPinAttenuation(YETI_PIN_LDR, ADC_11db);  // analogRead registra o canal antes
+        s.ldr = true;
+        ldr_update();
+    }
+    if (YETI_PIN_PIR >= 0) { pinMode(YETI_PIN_PIR, INPUT_PULLDOWN); s.pir = true; }
+    ESP_LOGI(TAG, "HTU21D %s, AHT %s, IMU %s, BH1750 %s, MPR121 %s, LDR %s, PIR %s",
+             s.htu ? "ok" : "--", s.aht ? "ok" : "--", s.imu ? (s.bmi ? "BMI160" : "MPU") : "--",
+             s.lux ? "ok" : "--", s.mpr ? "ok" : "--", s.ldr ? "ok" : "--", s.pir ? "ok" : "--");
     xTaskCreate(sensors_task, "sens", 3072, nullptr, 1, nullptr);
 }

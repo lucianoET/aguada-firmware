@@ -24,6 +24,150 @@ de cobre. Assim o toque não gasta GPIO e o C3, que não tem touch nativo, fecha
 
 ---
 
+## Versão básica — env `yeti_c3_lite`
+
+Só **display + 1 mic + falante + TTP223 na cabeça**. Sem braços, bochechas, bateria nem
+MPR121. Display, I2S e I2C nos mesmos pinos do `yeti_c3`; o TTP223 vai no **G1**.
+
+| C3 | Liga em |
+|----|---------|
+| **5V / GND** | fonte USB · VIN e GND do MAX98357A |
+| **3V3** | VCC do display, VDD do mic, VCC do TTP223, RC do RES do display |
+| **G4** | BCLK do MAX98357A **e** SCK do mic |
+| **G5** | LRC do MAX98357A **e** WS do mic |
+| **G3** | DIN do MAX98357A |
+| **G10** | SD do mic (**L/R do mic → GND**) |
+| **G21 / G20** | display SCL / SDA |
+| **G0** | display DC |
+| **G8** | display BLK |
+| **G1** | TTP223 I/O (jumper A aberto: saída alta no toque) |
+| G6 / G7 | livres — I2C para HTU21D, MPU6050 e BH1750 se um dia entrarem (detectados no boot) |
+| G2, G9 | livres (pinos de boot: não ligar nada que puxe para baixo) |
+| — | RES do display → 10 kΩ ao 3V3 + 100 nF ao GND |
+
+Gestos: os da cabeça (1 toque carinho, 2 toques clima, 3 toques volume, segurar = PTT). Sem
+sensores, a tela de clima mostra `--`.
+
+```bash
+~/.platformio/penv/bin/pio run -e yeti_c3_lite -t upload
+```
+
+No serial: `braços: desligados`, `leds --, bateria nan V` (normal: não existem) e
+`[i2c] scan:` vazio se não houver sensores.
+
+**Teste só do display:** `yeti_c3_tft_test` mostra vermelho → verde → azul → branco e depois
+"YETI" com contador, backlight no máximo, sem WiFi nem áudio.
+
+---
+
+## Versão OLED — env `yeti_c3_oled`
+
+**OLED SSD1306 128×64 I2C (0,96")** no lugar do ST7789 (o display original do Yeti, que
+encaixa no `frame.stl`), **1 mic, falante, botão capacitivo TTP223** na cabeça, **BMI160**
+(movimento), **AHT10** (temperatura/umidade), **LDR** (luz), **PIR** (presença) e **bateria
+LiPo com chave liga/desliga**. Sem braços nem bochechas. Rosto em 1 bit: olhos, pálpebras e
+boca; no alarme a tela pisca invertida; o brilho vira contraste.
+
+![Ligações yeti_c3_oled](yeti_c3_oled_ligacoes.svg)
+
+> Diagrama gerado por `wiring_src/yeti.py` (argumento `c3_oled`).
+
+> **Mudou em 2026-11-08:** o DIN do MAX98357A saiu do **G3** para o **G21** (o G3 virou
+> ADC da bateria). Quem montou antes precisa mover esse fio.
+
+| C3 | Liga em |
+|----|---------|
+| **5V** | OUT+ do TP4056 **pela chave** · VIN do MAX98357A · (VCC do HC-SR501, se for ele) |
+| **GND** | bateria − / OUT− do TP4056 · GND de todos os módulos · L/R do mic · SA0 do BMI160 |
+| **3V3** | OLED · mic · BMI160 (VIN e CS) · AHT10 · TTP223 · AM312 · LDR |
+| **G4** | BCLK do MAX98357A **e** SCK do mic |
+| **G5** | LRC do MAX98357A **e** WS do mic |
+| **G21** | DIN do MAX98357A |
+| **G10** | SD do mic |
+| **G6** | **SDA** do OLED, BMI160 e AHT10 (em paralelo) |
+| **G7** | **SCL** do OLED, BMI160 e AHT10 (em paralelo) |
+| **G1** | I/O do TTP223 |
+| **G0** | LDR (meio do divisor LDR/10 kΩ) |
+| **G3** | VBAT (meio do divisor 100k/100k + 100 nF) |
+| **G20** | OUT do PIR |
+| G2, G8, G9 | livres (pinos de boot: não ligar nada que puxe para baixo) |
+
+**Por módulo:**
+
+| Módulo | Pinos | Observação |
+|--------|-------|------------|
+| OLED SSD1306 | VCC 3V3 · GND · SDA G6 · SCL G7 | 0x3C |
+| INMP441 | VDD 3V3 · GND · SCK G4 · WS G5 · SD G10 · **L/R GND** | canal L |
+| MAX98357A | VIN 5V · GND · BCLK G4 · LRC G5 · **DIN G21** · SD 3V3 ou solto · GAIN solto | falante 4–8 Ω |
+| BMI160 (GY-BMI160) | VIN 3V3 · GND · SCL G7 · SDA G6 · **SA0 GND** · **CS 3V3** | 0x68; pino 3V3 do módulo solto |
+| AHT10 | VIN 3V3 · GND · SCL G7 · SDA G6 | 0x38; AHT20/21 também servem |
+| TTP223 | VCC 3V3 · GND · I/O G1 | jumper A aberto (saída alta no toque) |
+| LDR (GL5528) | LDR: 3V3 ↔ G0 · 10 kΩ: G0 ↔ GND | mais luz → mais tensão |
+| PIR AM312 | VCC 3V3 · GND · OUT G20 | mini, 3,3 V; preferido |
+| PIR HC-SR501 | VCC 5V · GND · OUT G20 | precisa de ≥ 4,5 V: na bateria (3,7 V) falha |
+| Bateria | LiPo 1S → TP4056 (com proteção) → chave → 5V | |
+| Divisor VBAT | 100 kΩ: saída da chave ↔ G3 · 100 kΩ: G3 ↔ GND · 100 nF: G3 ↔ GND | tensão = 2× a do G3 |
+
+**Cuidados:**
+- **CS do BMI160 no 3V3** é obrigatório: solto, o chip pode subir em modo SPI e sumir do I2C.
+- **AHT10** longe do ESP e do amplificador, que esquentam. Ele tem fama de atrapalhar outros
+  chips no I2C: se o OLED ou o BMI160 falharem só com ele ligado, ele é o suspeito.
+- **LDR** atrás de um furo ou janela na peça; sem luz direta do OLED.
+- **PIR** com a lente para fora (a frente do Yeti); o HC-SR501 tem trimpots de tempo e
+  sensibilidade, o AM312 não.
+- **Chave:** o divisor do VBAT fica **depois** da chave, para não drenar a bateria desligado.
+- **Para gravar** pelo USB-C da placa, **chave desligada** (não ligar USB e bateria juntos no
+  5V). A bateria carrega pelo USB do TP4056, com a chave em qualquer posição.
+
+**Comportamento:**
+
+| Entrada | O que faz |
+|---------|-----------|
+| TTP223 | 1 toque carinho · 2 toques clima (e bateria %) · 3 toques volume · segurar = fala (PTT) |
+| LDR | escuro por 30 s → dorme; ajusta o contraste do OLED; "luz" na tela de clima (lux aproximado) |
+| PIR | movimento acorda por 10 s; chegar depois de 2 min sem ninguém → cara feliz + som. Serial: `YETI_EVT pir=1` |
+| Bateria | abaixo de 3,45 V → "bateria fraca" (de novo a cada 5 min) |
+| BMI160 | chacoalhar = tonto; batida acorda; inclinar puxa o olhar |
+
+Flags: `YETI_LDR_R` (resistor do divisor, padrão 10000), `YETI_PIR_GREET_S` (padrão 120).
+Sem algum módulo, basta não ligar: LDR/VBAT soltos dão leitura sem sentido → nesse caso
+`-DYETI_PIN_LDR=-1` / `-DYETI_PIN_VBAT=-1`.
+
+**OLED bicolor** (faixa amarela nas 16 linhas de cima, padrão): o rosto fica na parte azul
+e a faixa amarela só acende com mensagens e na tela de clima. OLED de uma cor só →
+`-DYETI_OLED_BICOLOR=0`. Endereço 0x3D → `-DYETI_OLED_ADDR=0x3D`; de cabeça para baixo →
+`-DYETI_OLED_FLIP=1`.
+
+```bash
+~/.platformio/penv/bin/pio run -e yeti_c3_oled -t upload
+```
+
+No serial, esperado:
+
+```
+[face] OLED 0x3C ok
+[i2c] scan: 0x38 0x3C 0x68
+[sens] AHT 0x38 calibrado
+[sens] IMU 0x68 BMI160
+[sens] HTU21D --, AHT ok, IMU BMI160, BH1750 --, MPR121 --, LDR ok, PIR ok
+[body] leds --, bateria 3.95 V
+[audio] I2S 16000 Hz bclk=4 ws=5 dout=21 din=10 — mic OK
+YETI t=31.7C rh=64% lux=120 a=(0.58 -0.83 0.34) pir=0
+```
+
+| Sintoma | Ação |
+|---------|------|
+| `OLED 0x3C AUSENTE` | SDA/SCL trocados (erro mais comum) ou sem 3V3 no OLED |
+| `0x68` falta no scan | CS do BMI160 no 3V3; SA0 no GND (SA0 no 3V3 → 0x69, também aceito) |
+| `AHT 0x38 SEM CALIBRAÇÃO` | módulo com defeito ou alimentação ruim; t/rh ficam `nan` |
+| Falante mudo | DIN do amp ainda no G3 → mover para o G21 |
+| `bateria nan V` com bateria | divisor solto ou antes da chave desligada; medir G3 (≈ metade da bateria) |
+| `lux` sempre 0 ou enorme | LDR e resistor invertidos (LDR vai ao 3V3) |
+| `pir=1` direto | HC-SR501 nos primeiros ~60 s (aquecendo) ou trimpot de tempo no máximo |
+| Toque não responde | TTP223 com jumper A fechado (saída invertida) → abrir, ou `-DYETI_TOUCH_ACTIVE=LOW` |
+
+---
+
 ## 1. Material (além da lista do S3)
 
 | Qtd | Item | Observação |

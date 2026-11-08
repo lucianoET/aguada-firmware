@@ -158,7 +158,13 @@ static void touch_tick(void) {
 #if YETI_TOUCH_MPR121
     bool t = sensors().touch & 0x01;              // E0 = cabeça
 #else
-    bool t = digitalRead(YETI_PIN_TOUCH) == YETI_TOUCH_ACTIVE;
+    // Debounce de 30 ms: botão mecânico quica e contaria toques a mais (TTP223 não quica).
+    static bool raw_last = false, stable = false;
+    static uint32_t t_raw = 0;
+    bool raw = digitalRead(YETI_PIN_TOUCH) == YETI_TOUCH_ACTIVE;
+    if (raw != raw_last) { raw_last = raw; t_raw = now; }
+    if (now - t_raw >= 30) stable = raw;
+    bool t = stable;
 #endif
 
     if (t && !down) { down = true; held = false; t0 = now; }
@@ -184,10 +190,25 @@ static void mood_tick(void) {
 
     // Escuro contínuo → dorme; toque ou batida acorda por 10 s.
     static uint32_t dark_since = 0;
-    bool dark = v.lux && !isnan(v.lux_v) && v.lux_v < YETI_DARK_LUX;
+    bool dark = (v.lux || v.ldr) && !isnan(v.lux_v) && v.lux_v < YETI_DARK_LUX;
     if (!dark) dark_since = 0;
     else if (!dark_since) dark_since = now;
     if (v.tap_ms && now - v.tap_ms < 200) s_awake_until = now + 10000;
+    // PIR: movimento acorda; chegada depois de YETI_PIR_GREET_S vazio = cumprimento.
+    static bool was_motion = false;
+    static uint32_t quiet_since = 0;
+    if (v.pir) {
+        if (v.motion && !was_motion) {
+            Serial.println("YETI_EVT pir=1");
+            if (quiet_since && now - quiet_since > YETI_PIR_GREET_S * 1000UL) {
+                s_happy_until = now + 2500;
+                s_sfx = SFX_HAPPY;
+            }
+        }
+        if (!v.motion && was_motion) quiet_since = now;
+        if (v.motion) s_awake_until = now + 10000;
+        was_motion = v.motion;
+    }
     bool sleepy = dark_since && now - dark_since > YETI_DARK_S * 1000UL && now > s_awake_until;
 
     Mood m = MOOD_IDLE;
@@ -213,7 +234,7 @@ static void mood_tick(void) {
 
     // Backlight segue a luz ambiente (20..255); sem sensor, fixo.
     uint8_t bl = 160;
-    if (v.lux && !isnan(v.lux_v)) bl = (uint8_t)constrain(20 + 60.0f * log10f(v.lux_v + 1), 20.0f, 255.0f);
+    if ((v.lux || v.ldr) && !isnan(v.lux_v)) bl = (uint8_t)constrain(20 + 60.0f * log10f(v.lux_v + 1), 20.0f, 255.0f);
     if (m == MOOD_ALARM || m == MOOD_TALK) bl = 255;
     if (m == MOOD_SLEEPY) bl = 12;
     static uint8_t cur = 0;
@@ -276,7 +297,8 @@ static void ui_task(void *) {
 void setup() {
     Serial.begin(115200);
     delay(300);
-    if (!YETI_TOUCH_MPR121) pinMode(YETI_PIN_TOUCH, INPUT);
+    if (!YETI_TOUCH_MPR121)  // botão ao GND (ativo LOW) usa pull-up interno; TTP223 empurra a saída
+        pinMode(YETI_PIN_TOUCH, YETI_TOUCH_ACTIVE == LOW ? INPUT_PULLUP : INPUT);
     face_begin();
     face_toast("iniciando...");
     face_draw();

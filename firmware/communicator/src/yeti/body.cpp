@@ -18,7 +18,11 @@ struct Arm {
 };
 static Arm s_arm[2] = { { YETI_PIN_ARM_L }, { YETI_PIN_ARM_R } };
 
-#if YETI_TOUCH_MPR121
+#if !YETI_ARMS
+// Sem braços (yeti_c3_lite): nunca tocados.
+static void arm_calibrate(Arm &) {}
+static bool arm_sample(Arm &a) { a.down = false; return false; }
+#elif YETI_TOUCH_MPR121
 // Braços pelo MPR121 (bits E1/E2): o chip já faz linha de base e histerese.
 static void arm_calibrate(Arm &) {}
 static bool arm_sample(Arm &a) {
@@ -136,6 +140,7 @@ void body_leds(Mood m, uint8_t bright, float level) {
 static float s_vbat = NAN;
 
 static void vbat_sample(void) {
+    if (YETI_PIN_VBAT < 0) return;               // sem divisor: fica NAN
     float v = analogReadMilliVolts(YETI_PIN_VBAT) * YETI_VBAT_DIV / 1000.0f;
     if (v < 2.5f) { s_vbat = NAN; return; }      // sem divisor (pino em ~0) ou bateria morta
     s_vbat = isnan(s_vbat) ? v : s_vbat + (v - s_vbat) * 0.1f;
@@ -161,15 +166,18 @@ int body_vbat_pct(void) {
 
 void body_begin(void) {
     for (Arm &a : s_arm) arm_calibrate(a);
-#if YETI_TOUCH_MPR121
+#if !YETI_ARMS
+    ESP_LOGI(TAG, "braços: desligados");
+#elif YETI_TOUCH_MPR121
     ESP_LOGI(TAG, "braços: MPR121 E1/E2 %s", sensors().mpr ? "ok" : "AUSENTE");
 #else
     ESP_LOGI(TAG, "braços: base E=%.0f D=%.0f (toque > x%.2f)", s_arm[0].base, s_arm[1].base,
              (double)YETI_ARM_ON);
 #endif
-    s_led_ok = rmtInit(YETI_PIN_LED, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 10000000);
+    s_led_ok = YETI_PIN_LED >= 0 && rmtInit(YETI_PIN_LED, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 10000000);
     leds_write(0, 0, 0);
-    analogSetPinAttenuation(YETI_PIN_VBAT, ADC_11db);
+    if (YETI_PIN_VBAT >= 0) { analogRead(YETI_PIN_VBAT); analogSetPinAttenuation(YETI_PIN_VBAT, ADC_11db); }
     vbat_sample();
-    ESP_LOGI(TAG, "leds %s, bateria %.2f V", s_led_ok ? "ok" : "FALHOU", (double)s_vbat);
+    ESP_LOGI(TAG, "leds %s, bateria %.2f V",
+             YETI_PIN_LED < 0 ? "--" : s_led_ok ? "ok" : "FALHOU", (double)s_vbat);
 }

@@ -28,7 +28,16 @@
 #define YETI_TFT_HZ         40000000
 #endif
 
-// ── I2C: HTU21D 0x40, MPU6050/6500 0x68/0x69, BH1750 0x23/0x5C ────────────────
+// ── I2C: HTU21D 0x40, AHT10/2x 0x38, MPU6050/6500 ou BMI160 0x68/0x69, BH1750 0x23/0x5C, OLED 0x3C────────────────
+#ifndef YETI_OLED_ADDR
+#define YETI_OLED_ADDR      0x3C  // yeti_c3_oled: SSD1306 128×64 no lugar do ST7789
+#endif
+#ifndef YETI_OLED_BICOLOR
+#define YETI_OLED_BICOLOR   1     // 1 = OLED com faixa amarela (16 linhas de cima) + azul
+#endif
+#ifndef YETI_OLED_FLIP
+#define YETI_OLED_FLIP      0     // 1 = gira 180° (OLED montado de cabeça para baixo)
+#endif
 #ifndef YETI_PIN_SDA
 #define YETI_PIN_SDA        8
 #endif
@@ -41,7 +50,7 @@
 #define YETI_PIN_TOUCH      44    // RX da UART0 (console é o USB nativo)
 #endif
 #ifndef YETI_TOUCH_ACTIVE
-#define YETI_TOUCH_ACTIVE   HIGH  // TTP223 com jumper A aberto; LOW se o jumper A for fechado
+#define YETI_TOUCH_ACTIVE   HIGH  // TTP223 com jumper A aberto; LOW = jumper A fechado ou botão ao GND (pull-up)
 #endif
 
 // ── Toque por MPR121 no I2C (yeti_c3): E0 cabeça, E1 braço E, E2 braço D ───────
@@ -56,6 +65,9 @@
 #endif
 
 // ── Touch nativo dos braços (fita de cobre por dentro do braço) ───────────────
+#ifndef YETI_ARMS
+#define YETI_ARMS           1     // 0 = sem toque nos braços (yeti_c3_lite)
+#endif
 #ifndef YETI_PIN_ARM_L
 #define YETI_PIN_ARM_L      3     // TOUCH3
 #endif
@@ -72,7 +84,7 @@
 
 // ── LEDs WS2812 das bochechas e bateria ───────────────────────────────────────
 #ifndef YETI_PIN_LED
-#define YETI_PIN_LED        43    // TX da UART0: pisca no boot (log do ROM)
+#define YETI_PIN_LED        43    // TX da UART0: pisca no boot (log do ROM); -1 = sem LEDs
 #endif
 #ifndef YETI_LED_COUNT
 #define YETI_LED_COUNT      2
@@ -81,10 +93,28 @@
 #define YETI_LED_MAX        120   // teto de brilho (0..255): atrás de PLA fino já basta
 #endif
 #ifndef YETI_PIN_VBAT
-#define YETI_PIN_VBAT       1     // ADC1_CH0, divisor 100k/100k
+#define YETI_PIN_VBAT       1     // ADC1_CH0, divisor 100k/100k; -1 = sem bateria
 #endif
 #ifndef YETI_VBAT_DIV
 #define YETI_VBAT_DIV       2.0f
+#endif
+
+// ── LDR (luz) e PIR (presença), opcionais: -1 = ausente ───────────────────────
+// LDR: LDR do 3V3 ao pino + resistor YETI_LDR_R ao GND (mais luz → mais tensão). Vira
+// lux aproximado (GL5528: ~10 kΩ a 10 lx, gama 0,7) e só vale sem BH1750.
+#ifndef YETI_PIN_LDR
+#define YETI_PIN_LDR        -1
+#endif
+#ifndef YETI_LDR_R
+#define YETI_LDR_R          10000.0f
+#endif
+// PIR: saída digital ativa alta (AM312, HC-SR501). Movimento acorda o Yeti; depois de
+// YETI_PIR_GREET_S sem ninguém, ele cumprimenta quem chega.
+#ifndef YETI_PIN_PIR
+#define YETI_PIN_PIR        -1
+#endif
+#ifndef YETI_PIR_GREET_S
+#define YETI_PIR_GREET_S    120
 #endif
 
 // ── Comportamento ──────────────────────────────────────────────────────────────
