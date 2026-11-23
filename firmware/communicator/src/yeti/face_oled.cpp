@@ -11,16 +11,26 @@
 #include "face.h"
 #include "sensors.h"
 
-// Layout. OLED bicolor (YETI_OLED_BICOLOR): as 16 linhas de cima são amarelas e viram a
+// Layout. OLED bicolor (YETI_OLED_BICOLOR): as 16 linhas da faixa amarela viram a
 // barra de status (nome/estado, temperatura, rede, mensagens); o rosto fica nas 48 azuis.
+// Com YETI_OLED_FLIP a faixa amarela fica embaixo: barra em 48..63, rosto em 0..47.
 #if YETI_OLED_BICOLOR
 #define BAR_H    16
+#if YETI_OLED_FLIP
+#define FACE_Y0  0
+#define BAR_Y0   48
+#else
+#define FACE_Y0  16
+#define BAR_Y0   0
+#endif
 #define EYE_H    28
-#define EYE_CY   36
+#define EYE_CY   (FACE_Y0 + 20)
 #define GAZE_Y   3
-#define MOUTH_Y  58
+#define MOUTH_Y  (FACE_Y0 + 42)
 #else
 #define BAR_H    0
+#define FACE_Y0  0
+#define BAR_Y0   0
 #define EYE_H    34
 #define EYE_CY   25
 #define GAZE_Y   5
@@ -160,11 +170,11 @@ static void draw_face(void) {
     if (s_mood == MOOD_SLEEPY) {
         s_oled.setTextSize(1);
         int k = (now / 600) % 3;
-        for (int i = 0; i <= k; i++) { s_oled.setCursor(108 + i * 5, BAR_H + 12 - i * 5); s_oled.print('z'); }
+        for (int i = 0; i <= k; i++) { s_oled.setCursor(108 + i * 5, FACE_Y0 + 12 - i * 5); s_oled.print('z'); }
     } else if (s_mood == MOOD_HOT) {
         int dy = (now / 60) % 20;
-        s_oled.fillCircle(118, BAR_H + 12 + dy, 3, SSD1306_WHITE);
-        s_oled.fillTriangle(115, BAR_H + 11 + dy, 121, BAR_H + 11 + dy, 118, BAR_H + 5 + dy, SSD1306_WHITE);
+        s_oled.fillCircle(118, FACE_Y0 + 12 + dy, 3, SSD1306_WHITE);
+        s_oled.fillTriangle(115, FACE_Y0 + 11 + dy, 121, FACE_Y0 + 11 + dy, 118, FACE_Y0 + 5 + dy, SSD1306_WHITE);
     } else if (s_mood == MOOD_LISTEN) {
         int r = 3 + (int)(mouth * 6);
         s_oled.drawCircle(4, EYE_CY, r, SSD1306_WHITE);
@@ -178,13 +188,13 @@ static void draw_info(void) {
     s_oled.setTextColor(SSD1306_WHITE);
     if (isnan(v.temp_c)) snprintf(buf, sizeof(buf), "--.- C");
     else                 snprintf(buf, sizeof(buf), "%.1f C", v.temp_c);
-    center(buf, BAR_H ? BAR_H + 4 : 6, BAR_H ? 2 : 3);
+    center(buf, BAR_H ? FACE_Y0 + 4 : 6, BAR_H ? 2 : 3);
     if (isnan(v.rh)) snprintf(buf, sizeof(buf), "umid --");
     else             snprintf(buf, sizeof(buf), "umid %.0f%%", v.rh);
-    center(buf, BAR_H ? 38 : 36, 1);
+    center(buf, BAR_H ? FACE_Y0 + 22 : 36, 1);
     if (isnan(v.lux_v)) snprintf(buf, sizeof(buf), "luz --");
     else                snprintf(buf, sizeof(buf), "luz %.0f lx", v.lux_v);
-    center(buf, BAR_H ? 50 : 46, 1);
+    center(buf, BAR_H ? FACE_Y0 + 34 : 46, 1);
 }
 
 // Barra amarela (só no OLED bicolor): apagada com os olhos na tela. Acende só com
@@ -195,7 +205,7 @@ static void draw_bar(void) {
     else if (millis() < s_info_until) t = "CLIMA";
     if (!t) return;
     s_oled.setTextColor(SSD1306_WHITE);
-    center(t, 4, 1);
+    center(t, BAR_Y0 + 4, 1);
 }
 
 void face_draw(void) {
