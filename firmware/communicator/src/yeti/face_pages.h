@@ -7,6 +7,7 @@
 #include "face.h"
 #include "sensors.h"
 #include "body.h"
+#include <WiFi.h>
 
 enum Page : uint8_t { PG_CLIMA, PG_LUZ, PG_PRESENCA, PG_MOVIMENTO, PG_BATERIA, PG_REDE, PG_N };
 static const char *const PAGE_TITLE[PG_N] = { "CLIMA", "LUZ", "PRESENCA", "MOVIMENTO", "BATERIA", "REDE" };
@@ -52,6 +53,16 @@ bool face_info_next(void) {
     if (s_page < 0) return false;
     page_goto(s_page);
     return true;
+}
+
+// Nome da rede: a conectada ou, sem conexão, a configurada.
+static String wifi_name(void) {
+    if (WiFi.isConnected()) return WiFi.SSID();
+#ifdef WIFI_SSID
+    return WIFI_SSID;
+#else
+    return "";
+#endif
 }
 
 // Textos comuns.

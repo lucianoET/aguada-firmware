@@ -288,14 +288,14 @@ static void page_bateria(int y) {
 static void page_rede(int y) {
     char buf[24];
     bool ok = WiFi.isConnected();
-    center(ok ? "WiFi ok" : "sem WiFi", y + 1, 2);
+    center(ok ? "WiFi ok" : "sem WiFi", y, 2);
+    snprintf(buf, sizeof(buf), "%.21s", wifi_name().c_str());     // nome da rede (21 cabem)
+    center(buf, y + 18, 1);
     if (ok) {
-        center(WiFi.localIP().toString().c_str(), y + 20, 1);
-        snprintf(buf, sizeof(buf), "sinal %d dBm", (int)WiFi.RSSI());
-        center(buf, y + 30, 1);
+        center(WiFi.localIP().toString().c_str(), y + 28, 1);
+        snprintf(buf, sizeof(buf), "%d dBm  canal %d", (int)WiFi.RSSI(), (int)WiFi.channel());
+        center(buf, y + 38, 1);
     }
-    snprintf(buf, sizeof(buf), "%s  canal %d", COMM_NAME, (int)WiFi.channel());
-    center(buf, y + 40, 1);
 }
 
 static void draw_page(int p) {

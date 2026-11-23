@@ -362,15 +362,16 @@ static void page_rede(void) {
     }
     s_spr.setTextColor(C_TXT);
     s_spr.setFont(&fonts::FreeSans18pt7b);
-    s_spr.drawString(ok ? "WiFi ok" : "sem WiFi", 120, 132);
+    s_spr.drawString(ok ? "WiFi ok" : "sem WiFi", 120, 128);
     s_spr.setFont(&fonts::FreeSans12pt7b);
+    snprintf(buf, sizeof(buf), "%.18s", wifi_name().c_str());     // nome da rede
+    s_spr.drawString(buf, 120, 160);
     s_spr.setTextColor(C_DIM);
     if (ok) {
-        s_spr.drawString(WiFi.localIP().toString().c_str(), 120, 168);
+        s_spr.drawString(WiFi.localIP().toString().c_str(), 120, 186);
         snprintf(buf, sizeof(buf), "%d dBm  canal %d", rssi, (int)WiFi.channel());
-        s_spr.drawString(buf, 120, 194);
+        s_spr.drawString(buf, 120, 210);
     }
-    s_spr.drawString(COMM_NAME, 120, 218);
 }
 
 static void draw_page(int p) {
