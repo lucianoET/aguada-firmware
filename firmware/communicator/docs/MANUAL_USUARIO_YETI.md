@@ -35,7 +35,7 @@ Esquerdo e direito = de quem olha o Yeti de frente.
 | Gesto | O que acontece |
 |-------|----------------|
 | **1 toque** na cabeça | olhos felizes ^ ^, sorriso e um piado |
-| **2 toques** | tela com temperatura, umidade e luz por 4 s; no rodapé, `bateria NN%` |
+| **2 toques** | telas dos sensores: clima, luz, presença, movimento (nível de bolha), bateria e rede. Passam sozinhas a cada 4 s; 1 toque avança, 2 toques fecham. Só aparecem as dos sensores ligados |
 | **3 toques** | muda o volume: 25 % → 50 % → 75 % → 100 % → 25 % |
 | **Segurar** a cabeça (½ s) | **fala para todos** (veja a seção 4) |
 | Tocar o braço **direito** | `sim`, bochechas verdes, bipe |
@@ -111,7 +111,7 @@ Enquanto a sirene toca, os anúncios não saem neste Yeti.
   aparecem.
 - **Carregar:** ligue o jack ou o conector magnético. O LED do carregador fica vermelho
   carregando e azul/verde carregado. Pode usar o Yeti carregando.
-- **Bateria:** 2 toques na cabeça mostram a carga. Abaixo de ~5 % (3,45 V) aparece `bateria fraca`: carregue logo.
+- **Bateria:** 2 toques na cabeça abrem as telas; a de bateria mostra a carga (ou `USB` ligado no cabo). Abaixo de ~5 % (3,45 V) aparece `bateria fraca`: carregue logo.
 - **Desligar:** chave da base. Não perde configuração.
 - **Não toque nos braços ao ligar:** é quando ele aprende como é o braço sem toque.
 

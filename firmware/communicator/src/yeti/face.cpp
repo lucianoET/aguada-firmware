@@ -1,11 +1,14 @@
 #include <Arduino.h>
 #include <math.h>
+#include <WiFi.h>
 #define LGFX_USE_V1
 #include <LovyanGFX.hpp>
+#include "comm_config.h"
 #include "yeti_config.h"
 #include "face.h"
 #include "face_anim.h"
 #include "sensors.h"
+#include "face_pages.h"
 
 // Módulo 1.3" de 7 pinos: sem CS, por isso SPI modo 3. Controlador 240×320 com painel
 // 240×240; o LovyanGFX ajusta o offset de cada rotação pelo memory_height.
@@ -66,7 +69,6 @@ static uint32_t s_mood_since = 0;
 static float    s_gaze_in_x = NAN, s_gaze_in_y = NAN;
 static float    s_mouth_in = 0;
 static bool     s_net = false;
-static uint32_t s_info_until = 0;
 static uint32_t s_toast_until = 0;
 static char     s_toast[24] = "";
 
@@ -104,7 +106,6 @@ void face_set_mouth(float level) { s_mouth_in = constrain(level, 0.0f, 1.0f); }
 void face_set_brightness(uint8_t v) { s_lcd.setBrightness(v); }
 void face_set_net(bool ok) { s_net = ok; }
 void face_set_bored(bool b) { s_bored = b; }
-void face_show_info(uint32_t ms) { s_info_until = millis() + ms; }
 void face_toast(const char *msg) {
     strncpy(s_toast, msg, sizeof(s_toast) - 1);
     s_toast_until = millis() + 2000;
@@ -224,34 +225,183 @@ static void draw_face(void) {
     }
 }
 
-static void draw_info(void) {
-    const YetiSensors &v = sensors();
+// ── Telas dos sensores: título em cima, conteúdo em 40..205, pontos das telas embaixo ──
+static const uint16_t C_TXT = 0xBFFF;   // ~ (190, 245, 255)
+static const uint16_t C_DIM = 0x7474;   // ~ (120, 140, 160)
+
+static void deg_mark(int x, int y, int r, uint16_t c) {             // ° desenhado
+    s_spr.drawCircle(x, y, r, c);
+    s_spr.drawCircle(x, y, r - 1, c);
+}
+
+static void page_clima(const YetiSensors &v) {
     char buf[24];
-    s_spr.fillScreen(TFT_BLACK);
-    s_spr.setTextDatum(middle_center);
-    s_spr.setTextColor(s_spr.color565(190, 245, 255));
+    uint16_t col = C_TXT;
+    float f = isnan(v.temp_c) ? NAN : feels_like(v.temp_c, v.rh);
+    if (!isnan(f) && f >= YETI_HOT_C)           col = s_spr.color565(255, 160, 60);
+    if (!isnan(v.temp_c) && v.temp_c <= YETI_COLD_C) col = s_spr.color565(110, 170, 255);
+    s_spr.setTextColor(col);
     s_spr.setFont(&fonts::FreeSansBold24pt7b);
     if (isnan(v.temp_c)) snprintf(buf, sizeof(buf), "--.-");
     else                 snprintf(buf, sizeof(buf), "%.1f", v.temp_c);
     s_spr.drawString(buf, 112, 82);
-    s_spr.drawCircle(178, 62, 6, s_spr.color565(190, 245, 255));   // °
-    s_spr.drawCircle(178, 62, 5, s_spr.color565(190, 245, 255));
+    deg_mark(112 + s_spr.textWidth(buf) / 2 + 10, 62, 6, col);
+    s_spr.setTextColor(C_TXT);
     s_spr.setFont(&fonts::FreeSans18pt7b);
     if (isnan(v.rh)) snprintf(buf, sizeof(buf), "-- %%");
     else             snprintf(buf, sizeof(buf), "%.0f %%", v.rh);
     s_spr.drawString(buf, 120, 140);
+    if (!isnan(f)) {
+        s_spr.setFont(&fonts::FreeSans12pt7b);
+        s_spr.setTextColor(C_DIM);
+        snprintf(buf, sizeof(buf), "sensacao %.0f C", f);
+        s_spr.drawString(buf, 120, 190);
+    }
+}
+
+static void page_luz(const YetiSensors &v) {
+    char buf[16];
+    s_spr.setTextColor(C_TXT);
+    s_spr.setFont(&fonts::FreeSansBold24pt7b);
+    if (isnan(v.lux_v)) snprintf(buf, sizeof(buf), "--");
+    else                snprintf(buf, sizeof(buf), "%.0f", v.lux_v);
+    s_spr.drawString(buf, 120, 80);
     s_spr.setFont(&fonts::FreeSans12pt7b);
-    s_spr.setTextColor(s_spr.color565(120, 140, 160));
-    if (isnan(v.lux_v)) snprintf(buf, sizeof(buf), "luz --");
-    else                snprintf(buf, sizeof(buf), "%.0f lx", v.lux_v);
-    s_spr.drawString(buf, 120, 190);
+    s_spr.drawString("lux", 120, 115);
+    s_spr.drawRoundRect(30, 140, 180, 20, 10, C_DIM);                  // escala log 0..10k lx
+    int w = isnan(v.lux_v) ? 0 : (int)(174 * lux_frac(v.lux_v));
+    if (w > 6) s_spr.fillRoundRect(33, 143, w, 14, 7, s_spr.color565(255, 220, 90));
+    if (!isnan(v.lux_v)) { s_spr.setTextColor(C_DIM); s_spr.drawString(lux_label(v.lux_v), 120, 190); }
+}
+
+static void page_presenca(const YetiSensors &v) {
+    char buf[16];
+    bool here = v.motion || (v.motion_ms && millis() - v.motion_ms < 10000);
+    uint16_t col = here ? s_spr.color565(90, 255, 140) : C_DIM;
+    if (here) {                                                        // bonequinho
+        s_spr.fillCircle(120, 72, 22, col);
+        s_spr.fillRoundRect(84, 100, 72, 50, 24, col);
+    } else {
+        s_spr.drawCircle(120, 72, 22, col);
+        s_spr.drawRoundRect(84, 100, 72, 50, 24, col);
+    }
+    if (v.motion) {                                                    // ondas enquanto há movimento
+        int r = 70 + (millis() / 25) % 30;
+        s_spr.drawArc(120, 100, r, r - 2, 200, 340, col);
+    }
+    s_spr.setTextColor(C_TXT);
+    s_spr.setFont(&fonts::FreeSans18pt7b);
+    s_spr.drawString(here ? "alguem aqui" : "ninguem", 120, 176);
+    s_spr.setFont(&fonts::FreeSans12pt7b);
+    s_spr.setTextColor(C_DIM);
+    ago(buf, sizeof(buf), v.motion_ms);
+    s_spr.drawString(buf, 120, 206);
+}
+
+static void page_movimento(const YetiSensors &v) {
+    char buf[16];
+    const int cx = 120, cy = 108, R = 70;                              // nível de bolha
+    s_spr.drawCircle(cx, cy, R, C_DIM);
+    s_spr.drawCircle(cx, cy, R - 1, C_DIM);
+    s_spr.drawCircle(cx, cy, 20, C_DIM);
+    s_spr.drawFastHLine(cx - R, cy, 18, C_DIM);
+    s_spr.drawFastHLine(cx + R - 18, cy, 18, C_DIM);
+    s_spr.drawFastVLine(cx, cy - R, 18, C_DIM);
+    s_spr.drawFastVLine(cx, cy + R - 18, 18, C_DIM);
+    float bx, by;
+    tilt_xy(v, &bx, &by);
+    float m = sqrtf(bx * bx + by * by);
+    if (m > 1) { bx /= m; by /= m; }
+    float deg = tilt_deg(v);
+    uint16_t col = deg < 5 ? s_spr.color565(90, 255, 140) : s_spr.color565(255, 220, 90);
+    s_spr.fillCircle(cx + (int)(bx * (R - 16)), cy + (int)(by * (R - 16)), 14, col);
+    s_spr.setTextColor(C_TXT);
+    s_spr.setFont(&fonts::FreeSans12pt7b);
+    bool dizzy = v.shake_ms && millis() - v.shake_ms < 3000;
+    snprintf(buf, sizeof(buf), dizzy ? "tonto!" : deg < 5 ? "nivelado" : "%.0f graus", deg);
+    s_spr.drawString(buf, 120, 204);
+}
+
+static void page_bateria(void) {
+    char buf[16];
+    float vb = body_vbat();
+    int pct = body_vbat_pct();
+    bool usb = vb > 4.35f;                                             // acima de LiPo cheia = USB
+    uint16_t col = usb || pct >= 50 ? s_spr.color565(90, 255, 140)
+                 : pct >= 20 ? s_spr.color565(255, 220, 90) : s_spr.color565(255, 70, 50);
+    s_spr.drawRoundRect(40, 66, 150, 76, 12, C_TXT);
+    s_spr.drawRoundRect(41, 67, 148, 74, 11, C_TXT);
+    s_spr.fillRoundRect(190, 88, 12, 32, 4, C_TXT);
+    int w = pct * 138 / 100;
+    if (pct < 15 && !usb && (millis() / 400) % 2) w = 0;               // fraca: pisca
+    if (w > 8) s_spr.fillRoundRect(46, 72, w, 64, 8, col);
+    if (usb) {                                                         // raio
+        s_spr.fillTriangle(124, 76, 100, 108, 118, 108, TFT_BLACK);
+        s_spr.fillTriangle(112, 102, 132, 102, 106, 134, TFT_BLACK);
+    }
+    s_spr.setTextColor(C_TXT);
+    s_spr.setFont(&fonts::FreeSansBold18pt7b);
+    if (usb) snprintf(buf, sizeof(buf), "USB");
+    else     snprintf(buf, sizeof(buf), "%d%%", pct);
+    s_spr.drawString(buf, 120, 174);
+    s_spr.setFont(&fonts::FreeSans12pt7b);
+    s_spr.setTextColor(C_DIM);
+    snprintf(buf, sizeof(buf), "%.2f V", vb);
+    s_spr.drawString(buf, 120, 206);
+}
+
+static void page_rede(void) {
+    char buf[32];
+    bool ok = WiFi.isConnected();
+    int rssi = ok ? WiFi.RSSI() : -100;
+    int bars = rssi > -55 ? 4 : rssi > -65 ? 3 : rssi > -75 ? 2 : rssi > -85 ? 1 : 0;
+    for (int i = 0; i < 4; i++) {                                      // barras de sinal
+        int h = 14 + i * 14;
+        uint16_t c = i < bars ? s_spr.color565(90, 255, 140) : s_spr.color565(50, 60, 70);
+        s_spr.fillRoundRect(84 + i * 20, 104 - h, 14, h, 3, c);
+    }
+    s_spr.setTextColor(C_TXT);
+    s_spr.setFont(&fonts::FreeSans18pt7b);
+    s_spr.drawString(ok ? "WiFi ok" : "sem WiFi", 120, 132);
+    s_spr.setFont(&fonts::FreeSans12pt7b);
+    s_spr.setTextColor(C_DIM);
+    if (ok) {
+        s_spr.drawString(WiFi.localIP().toString().c_str(), 120, 168);
+        snprintf(buf, sizeof(buf), "%d dBm  canal %d", rssi, (int)WiFi.channel());
+        s_spr.drawString(buf, 120, 194);
+    }
+    s_spr.drawString(COMM_NAME, 120, 218);
+}
+
+static void draw_page(int p) {
+    const YetiSensors &v = sensors();
+    s_spr.fillScreen(TFT_BLACK);
+    s_spr.setTextDatum(middle_center);
+    switch (p) {
+        case PG_CLIMA:     page_clima(v); break;
+        case PG_LUZ:       page_luz(v); break;
+        case PG_PRESENCA:  page_presenca(v); break;
+        case PG_MOVIMENTO: page_movimento(v); break;
+        case PG_BATERIA:   page_bateria(); break;
+        default:           page_rede(); break;
+    }
+    // Título e pontos (um por tela disponível; o atual aceso).
+    s_spr.setFont(&fonts::FreeSansBold9pt7b);
+    s_spr.setTextColor(C_DIM);
+    s_spr.drawString(PAGE_TITLE[p], 120, 16);
+    int n = page_count(), k = page_index(), x0 = 120 - (n - 1) * 7;
+    for (int i = 0; i < n; i++) {
+        if (i == k) s_spr.fillCircle(x0 + i * 14, 232, 4, C_TXT);
+        else        s_spr.drawCircle(x0 + i * 14, 232, 3, C_DIM);
+    }
     s_spr.setTextDatum(top_left);
 }
 
 void face_draw(void) {
     if (!s_ok) return;
-    if (millis() < s_info_until) draw_info();
-    else                         draw_face();
+    int pg = page_tick();
+    if (pg >= 0) draw_page(pg);
+    else         draw_face();
 
     // Rodapé e status.
     if (millis() < s_toast_until) {

@@ -160,7 +160,11 @@ static void audio_task(void *) {
             s_level = rms01(pcm, AUDIO_FRAME);
             audio_write(pcm, AUDIO_FRAME);
         } else {
-            if (s_sfx != SFX_NONE) { sfx = s_sfx; sfx_i = 0; s_sfx = SFX_NONE; }
+            if (s_sfx != SFX_NONE) {
+                static const char *const nm[] = { "", "boot", "feliz", "bipe" };
+                Serial.printf("YETI_EVT som=%s\n", nm[s_sfx]);
+                sfx = s_sfx; sfx_i = 0; s_sfx = SFX_NONE;
+            }
             if (sfx != SFX_NONE && sfx_block(pcm, AUDIO_FRAME, sfx, sfx_i++)) {
                 audio_write(pcm, AUDIO_FRAME);
             } else {
@@ -183,19 +187,16 @@ static uint32_t s_happy_until = 0, s_awake_until = 0;
 static uint32_t s_interact_ms = 0;               // última interação direta (tédio)
 
 static void on_taps(int n) {
+    Serial.printf("YETI_EVT toques=%d\n", n);
     s_awake_until = millis() + 10000;
     s_interact_ms = millis();
     if (n == 1) {
+        if (face_info_next()) return;            // nas telas: um toque = próxima
         s_happy_until = millis() + 2500;
         s_sfx = SFX_HAPPY;
     } else if (n == 2) {
-        face_show_info(YETI_INFO_MS);
-        int p = body_vbat_pct();
-        if (p >= 0) {
-            char m[24];
-            snprintf(m, sizeof(m), "bateria %d%%", p);
-            face_toast(m);
-        }
+        if (face_info_active()) face_info_close();
+        else                    face_show_info(YETI_INFO_MS);
     } else {
         uint8_t v = audio_volume();
         v = v >= 100 ? 25 : (v / 25 + 1) * 25;
@@ -240,17 +241,6 @@ static void touch_tick(void) {
     if (taps && !down && now - last_up > YETI_TAP_GAP_MS) { on_taps(taps); taps = 0; }
 }
 
-// Sensação térmica: índice de calor (NOAA/Rothfusz); abaixo de ~27 °C ou sem umidade
-// vale a própria temperatura.
-static float feels_like(float t, float rh) {
-    if (isnan(rh) || t < 26.7f) return t;
-    float T = t * 1.8f + 32, R = rh;
-    float hi = -42.379f + 2.04901523f * T + 10.14333127f * R - 0.22475541f * T * R
-             - 6.83783e-3f * T * T - 5.481717e-2f * R * R + 1.22874e-3f * T * T * R
-             + 8.5282e-4f * T * R * R - 1.99e-6f * T * T * R * R;
-    return max(t, (hi - 32) / 1.8f);
-}
-
 // ── Humor, olhar e brilho a partir do estado ────────────────────────────────────
 static void mood_tick(void) {
     const YetiSensors &v = sensors();
@@ -268,10 +258,9 @@ static void mood_tick(void) {
     if (v.pir) {
         if (v.motion && !was_motion) {
             Serial.println("YETI_EVT pir=1");
-            if (quiet_since && now - quiet_since > YETI_PIR_GREET_S * 1000UL) {
-                s_happy_until = now + 2500;
-                s_sfx = SFX_HAPPY;
-            }
+            uint32_t away = quiet_since ? now - quiet_since : 0;
+            if (away > YETI_PIR_GREET_S * 1000UL) s_happy_until = now + 2500;
+            if (away > YETI_PIR_GREET_SFX_S * 1000UL) s_sfx = SFX_HAPPY;   // som só após ausência longa
         }
         if (!v.motion && was_motion) quiet_since = now;
         if (v.motion) s_awake_until = now + 10000;
@@ -315,8 +304,10 @@ static void mood_tick(void) {
     face_set_net(voice_net_ready());
 
     // Inclinar o boneco puxa o olhar; parado, olha sozinho.
-    if (v.imu && (fabsf(v.ax) > 0.2f || fabsf(v.ay) > 0.2f) && m != MOOD_DIZZY)
-        face_set_gaze(constrain(-v.ay * 2.0f, -1.0f, 1.0f), constrain(v.ax * 2.0f, -1.0f, 1.0f));
+    float tx = 0, ty = 0;
+    if (v.imu && v.g0_ok) tilt_xy(v, &tx, &ty);
+    if ((fabsf(tx) > 0.2f || fabsf(ty) > 0.2f) && m != MOOD_DIZZY)
+        face_set_gaze(constrain(tx * 2.0f, -1.0f, 1.0f), constrain(ty * 2.0f, -1.0f, 1.0f));
     else if (s_sound_ms && now - s_sound_ms < 1500 && m == MOOD_IDLE)
         face_set_gaze(s_sound_dir, 0);
     else

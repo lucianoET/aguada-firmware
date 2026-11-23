@@ -24,6 +24,9 @@ void face_set_mouth(float level);           // 0..1 (voz)
 void face_set_brightness(uint8_t v);        // 0..255
 void face_set_net(bool ok);                 // ponto de status no canto
 void face_set_bored(bool b);                // ocioso há muito: pálpebra pesada, olha em volta, boceja
-void face_show_info(uint32_t ms);           // tela de temperatura/umidade/luz
+void face_show_info(uint32_t ms);           // telas dos sensores, ms cada (passam sozinhas)
+bool face_info_next(void);                  // próxima tela; false se não estava nas telas
+bool face_info_active(void);
+void face_info_close(void);
 void face_toast(const char *msg);           // texto curto no rodapé por 2 s
 void face_draw(void);                       // um quadro (chamar a ~YETI_FPS)

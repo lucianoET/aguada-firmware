@@ -116,12 +116,15 @@
 #define YETI_LDR_R          10000.0f
 #endif
 // PIR: saída digital ativa alta (AM312, HC-SR501). Movimento acorda o Yeti; depois de
-// YETI_PIR_GREET_S sem ninguém, ele cumprimenta quem chega.
+// YETI_PIR_GREET_S sem ninguém, ele faz cara feliz para quem chega.
 #ifndef YETI_PIN_PIR
 #define YETI_PIN_PIR        -1
 #endif
 #ifndef YETI_PIR_GREET_S
 #define YETI_PIR_GREET_S    120
+#endif
+#ifndef YETI_PIR_GREET_SFX_S
+#define YETI_PIR_GREET_SFX_S 900  // ...e com som só se ficou vazio por isto (15 min)
 #endif
 
 // ── Comportamento ──────────────────────────────────────────────────────────────
@@ -134,7 +137,7 @@
 #define YETI_PARROT_PRE_MS  700   // áudio guardado antes de segurar (o PTT só abre após YETI_HOLD_PTT_MS)
 #define YETI_PARROT_MIN     0.12f // nível mínimo (0..1) para valer a pena repetir
 #define YETI_TAP_GAP_MS     350   // fim de uma sequência de toques
-#define YETI_INFO_MS        4000  // tempo da tela de temperatura/umidade
+#define YETI_INFO_MS        4000  // tempo de cada tela dos sensores
 #define YETI_DARK_LUX       3.0f  // abaixo disso por YETI_DARK_S → dorme
 #define YETI_DARK_S         30
 #define YETI_COLD_C         18.0f // temperatura: abaixo disso sente frio

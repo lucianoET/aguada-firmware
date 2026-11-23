@@ -75,7 +75,7 @@ MPU6050 vai preso firme ao corpo.
 | Gesto | Ação |
 |-------|------|
 | 1 toque na cabeça | carinho: olhos ^ ^, sorriso e piado |
-| 2 toques | tela com temperatura, umidade e luz (4 s) |
+| 2 toques | telas dos sensores: clima, luz, presença, movimento, bateria, rede (4 s cada; 1 toque avança, 2 fecham) |
 | 3 toques | volume 25 → 50 → 75 → 100 % |
 | segurar ≥ 0,5 s | **PTT**: gongo e voz para todos os communicators; soltar encerra |
 | inclinar o boneco | os olhos seguem a inclinação |

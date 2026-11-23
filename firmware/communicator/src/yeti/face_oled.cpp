@@ -3,6 +3,7 @@
 // barramento I2C com os sensores; o Wire do core serializa as transações.
 #include <Arduino.h>
 #include <Wire.h>
+#include <WiFi.h>
 #include <math.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
@@ -11,6 +12,7 @@
 #include "face.h"
 #include "face_anim.h"
 #include "sensors.h"
+#include "face_pages.h"
 
 // Layout. OLED bicolor (YETI_OLED_BICOLOR): as 16 linhas da faixa amarela viram a
 // barra de status (nome/estado, temperatura, rede, mensagens); o rosto fica nas 48 azuis.
@@ -45,7 +47,6 @@ static Mood     s_mood = MOOD_IDLE;
 static float    s_gaze_in_x = NAN, s_gaze_in_y = NAN;
 static float    s_mouth_in = 0;
 static bool     s_net = false;
-static uint32_t s_info_until = 0;
 static uint32_t s_toast_until = 0;
 static char     s_toast[22] = "";
 static uint8_t  s_contrast = 0xFF;
@@ -64,6 +65,7 @@ void face_begin(void) {
     Serial.printf("[face] OLED 0x%02X %s\n", YETI_OLED_ADDR, s_ok ? "ok" : "AUSENTE");
     if (!s_ok) return;
     if (YETI_OLED_FLIP) s_oled.setRotation(2);
+    s_oled.cp437(true);                          // \xF8 = °
     s_oled.clearDisplay();
     s_oled.display();
 }
@@ -74,7 +76,6 @@ void face_set_gaze(float x, float y) { s_gaze_in_x = x; s_gaze_in_y = y; }
 void face_set_mouth(float level) { s_mouth_in = constrain(level, 0.0f, 1.0f); }
 void face_set_net(bool ok) { s_net = ok; }
 void face_set_bored(bool b) { s_bored = b; }
-void face_show_info(uint32_t ms) { s_info_until = millis() + ms; }
 void face_toast(const char *msg) {
     strncpy(s_toast, msg, sizeof(s_toast) - 1);
     s_toast_until = millis() + 2000;
@@ -190,49 +191,167 @@ static void draw_face(void) {
     }
 }
 
-static void draw_info(void) {
-    const YetiSensors &v = sensors();
-    char buf[20];
-    s_oled.setTextColor(SSD1306_WHITE);
-    if (isnan(v.temp_c)) snprintf(buf, sizeof(buf), "--.- C");
-    else                 snprintf(buf, sizeof(buf), "%.1f C", v.temp_c);
-    center(buf, BAR_H ? FACE_Y0 + 4 : 6, BAR_H ? 2 : 3);
-    if (isnan(v.rh)) snprintf(buf, sizeof(buf), "umid --");
-    else             snprintf(buf, sizeof(buf), "umid %.0f%%", v.rh);
-    center(buf, BAR_H ? FACE_Y0 + 22 : 36, 1);
-    if (isnan(v.lux_v)) snprintf(buf, sizeof(buf), "luz --");
-    else                snprintf(buf, sizeof(buf), "luz %.0f lx", v.lux_v);
-    center(buf, BAR_H ? FACE_Y0 + 34 : 46, 1);
+// ── Telas dos sensores: 48 linhas azuis (bicolor) ou abaixo do título (monocor) ──
+#if YETI_OLED_BICOLOR
+#define PG_Y0 FACE_Y0
+#else
+#define PG_Y0 10
+#endif
+
+static void text_at(const char *s, int x, int y, int size) {
+    s_oled.setTextSize(size);
+    s_oled.setCursor(x, y);
+    s_oled.print(s);
 }
 
-// Barra amarela (só no OLED bicolor): apagada com os olhos na tela. Acende só com
-// mensagem (volume, sem WiFi…) ou na tela de clima, com o título dela.
-static void draw_bar(void) {
-    const char *t = nullptr;
-    if (millis() < s_toast_until)     t = s_toast;
-    else if (millis() < s_info_until) t = "CLIMA";
-    if (!t) return;
+static void page_clima(const YetiSensors &v, int y) {
+    char buf[24];
+    if (isnan(v.temp_c)) snprintf(buf, sizeof(buf), "--.-\xF8" "C");
+    else                 snprintf(buf, sizeof(buf), "%.1f\xF8" "C", v.temp_c);
+    center(buf, y + 2, 2);
+    if (isnan(v.rh)) snprintf(buf, sizeof(buf), "umidade --");
+    else             snprintf(buf, sizeof(buf), "umidade %.0f%%", v.rh);
+    center(buf, y + 22, 1);
+    if (!isnan(v.temp_c)) {
+        snprintf(buf, sizeof(buf), "sensacao %.0f\xF8" "C", feels_like(v.temp_c, v.rh));
+        center(buf, y + 34, 1);
+    }
+}
+
+static void page_luz(const YetiSensors &v, int y) {
+    char buf[16];
+    if (isnan(v.lux_v)) snprintf(buf, sizeof(buf), "-- lx");
+    else                snprintf(buf, sizeof(buf), "%.0f lx", v.lux_v);
+    center(buf, y + 2, 2);
+    s_oled.drawRoundRect(14, y + 22, 100, 9, 3, SSD1306_WHITE);       // barra em escala log
+    int w = isnan(v.lux_v) ? 0 : (int)(96 * lux_frac(v.lux_v));
+    if (w > 0) s_oled.fillRoundRect(16, y + 24, w, 5, 2, SSD1306_WHITE);
+    if (!isnan(v.lux_v)) center(lux_label(v.lux_v), y + 36, 1);
+}
+
+static void page_presenca(const YetiSensors &v, int y) {
+    char buf[16];
+    bool here = v.motion || (v.motion_ms && millis() - v.motion_ms < 10000);
+    int cx = 22, cy = y + 18;                                          // bonequinho
+    if (here) {
+        s_oled.fillCircle(cx, cy - 6, 6, SSD1306_WHITE);
+        s_oled.fillRoundRect(cx - 10, cy + 2, 20, 14, 6, SSD1306_WHITE);
+    } else {
+        s_oled.drawCircle(cx, cy - 6, 6, SSD1306_WHITE);
+        s_oled.drawRoundRect(cx - 10, cy + 2, 20, 14, 6, SSD1306_WHITE);
+    }
+    if (v.motion && (millis() / 300) % 2) s_oled.drawCircle(cx, cy + 1, 21, SSD1306_WHITE);
+    text_at(here ? "alguem" : "ninguem", 44, y + 8, 2);
+    ago(buf, sizeof(buf), v.motion_ms);
+    text_at(buf, 44, y + 30, 1);
+}
+
+static void page_movimento(const YetiSensors &v, int y) {
+    char buf[12];
+    const int cx = 26, cy = y + 23, R = 22;                            // nível de bolha
+    s_oled.drawCircle(cx, cy, R, SSD1306_WHITE);
+    s_oled.drawCircle(cx, cy, 7, SSD1306_WHITE);
+    float bx, by;
+    tilt_xy(v, &bx, &by);
+    float m = sqrtf(bx * bx + by * by);
+    if (m > 1) { bx /= m; by /= m; }
+    s_oled.fillCircle(cx + (int)(bx * (R - 6)), cy + (int)(by * (R - 6)), 5, SSD1306_WHITE);
+    float deg = tilt_deg(v);
+    snprintf(buf, sizeof(buf), "%.0f\xF8", deg);
+    text_at(buf, 58, y + 6, 2);
+    text_at(deg < 5 ? "nivelado" : "inclinado", 58, y + 26, 1);
+    if (v.shake_ms && millis() - v.shake_ms < 3000) text_at("tonto!", 58, y + 37, 1);
+}
+
+static void page_bateria(int y) {
+    char buf[12];
+    float vb = body_vbat();
+    int pct = body_vbat_pct();
+    bool usb = vb > 4.35f;                                             // acima de LiPo cheia = USB
+    s_oled.drawRoundRect(6, y + 8, 56, 26, 4, SSD1306_WHITE);
+    s_oled.fillRect(62, y + 16, 4, 10, SSD1306_WHITE);
+    int w = pct * 50 / 100;
+    if (pct < 15 && !usb && (millis() / 400) % 2) w = 0;               // fraca: pisca
+    if (w > 0) s_oled.fillRect(9, y + 11, w, 20, SSD1306_WHITE);
+    if (usb) {                                                         // raio
+        s_oled.fillTriangle(37, y + 11, 27, y + 23, 34, y + 23, SSD1306_BLACK);
+        s_oled.fillTriangle(34, y + 19, 41, y + 19, 31, y + 31, SSD1306_BLACK);
+        text_at("USB", 74, y + 8, 2);
+    } else {
+        snprintf(buf, sizeof(buf), "%d%%", pct);
+        text_at(buf, 74, y + 8, 2);
+    }
+    snprintf(buf, sizeof(buf), "%.2f V", vb);
+    text_at(buf, 74, y + 28, 1);
+}
+
+static void page_rede(int y) {
+    char buf[24];
+    bool ok = WiFi.isConnected();
+    center(ok ? "WiFi ok" : "sem WiFi", y + 1, 2);
+    if (ok) {
+        center(WiFi.localIP().toString().c_str(), y + 20, 1);
+        snprintf(buf, sizeof(buf), "sinal %d dBm", (int)WiFi.RSSI());
+        center(buf, y + 30, 1);
+    }
+    snprintf(buf, sizeof(buf), "%s  canal %d", COMM_NAME, (int)WiFi.channel());
+    center(buf, y + 40, 1);
+}
+
+static void draw_page(int p) {
+    const YetiSensors &v = sensors();
     s_oled.setTextColor(SSD1306_WHITE);
-    center(t, BAR_Y0 + 4, 1);
+    switch (p) {
+        case PG_CLIMA:     page_clima(v, PG_Y0); break;
+        case PG_LUZ:       page_luz(v, PG_Y0); break;
+        case PG_PRESENCA:  page_presenca(v, PG_Y0); break;
+        case PG_MOVIMENTO: page_movimento(v, PG_Y0); break;
+        case PG_BATERIA:   page_bateria(PG_Y0); break;
+        default:           page_rede(PG_Y0); break;
+    }
+}
+
+// Título da tela e "n/N" numa linha (faixa amarela no bicolor, topo no monocor).
+static void draw_title(int pg, int y) {
+    char n[8];
+    s_oled.setTextColor(SSD1306_WHITE);
+    text_at(PAGE_TITLE[pg], 4, y, 1);
+    snprintf(n, sizeof(n), "%d/%d", page_index() + 1, page_count());
+    text_at(n, 124 - 6 * strlen(n), y, 1);
+}
+
+// Barra amarela (só no OLED bicolor): apagada com os olhos na tela. Acende com
+// mensagem (volume, sem WiFi…) ou nas telas dos sensores, com o título.
+static void draw_bar(int pg) {
+    if (millis() < s_toast_until) {
+        s_oled.setTextColor(SSD1306_WHITE);
+        center(s_toast, BAR_Y0 + 4, 1);
+    } else if (pg >= 0) {
+        draw_title(pg, BAR_Y0 + 4);
+    }
 }
 
 void face_draw(void) {
     if (!s_ok) return;
     s_oled.clearDisplay();
-    if (millis() < s_info_until) draw_info();
-    else                         draw_face();
+    int pg = page_tick();
+    if (pg >= 0) draw_page(pg);
+    else         draw_face();
 
 #if YETI_OLED_BICOLOR
-    draw_bar();
+    draw_bar(pg);
 #else
+    if (pg >= 0) draw_title(pg, 0);
     if (millis() < s_toast_until) {
         s_oled.fillRect(0, 55, 128, 9, SSD1306_WHITE);
         s_oled.setTextColor(SSD1306_BLACK);
         center(s_toast, 56, 1);
         s_oled.setTextColor(SSD1306_WHITE);
     }
-    if (s_net) s_oled.fillCircle(125, 2, 2, SSD1306_WHITE);
-    else       s_oled.drawCircle(125, 2, 2, SSD1306_WHITE);
+    if (pg < 0) {
+        if (s_net) s_oled.fillCircle(125, 2, 2, SSD1306_WHITE);
+        else       s_oled.drawCircle(125, 2, 2, SSD1306_WHITE);
+    }
 #endif
     // Alarme: tela inteira pisca invertida (no OLED não há cor).
     s_oled.invertDisplay(s_mood == MOOD_ALARM && (millis() / 250) % 2);

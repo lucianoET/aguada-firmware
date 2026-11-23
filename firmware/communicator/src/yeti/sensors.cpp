@@ -128,6 +128,20 @@ static void imu_update(void) {
     // Chacoalhão: |a| longe de 1 g em vários quadros seguidos. Batida: pico isolado.
     static uint8_t hard = 0;
     float dev = fabsf(sqrtf(s.ax * s.ax + s.ay * s.ay + s.az * s.az) - 1.0f);
+
+    // Posição de repouso: média de 25 leituras paradas (~0,5 s) logo depois do boot.
+    // A inclinação é medida contra ela, então o IMU pode ir em qualquer posição no corpo.
+    static float sx = 0, sy = 0, sz = 0;
+    static uint8_t n0 = 0;
+    if (!s.g0_ok && dev < 0.05f) {
+        sx += s.ax; sy += s.ay; sz += s.az;
+        if (++n0 >= 25) {
+            float n = sqrtf(sx * sx + sy * sy + sz * sz);
+            s.g0x = sx / n; s.g0y = sy / n; s.g0z = sz / n;
+            s.g0_ok = true;
+            ESP_LOGI(TAG, "repouso do IMU: (%.2f %.2f %.2f)", s.g0x, s.g0y, s.g0z);
+        }
+    }
     if (dev > 0.8f) {
         if (++hard >= 6) { s.shake_ms = millis(); hard = 0; }
     } else {

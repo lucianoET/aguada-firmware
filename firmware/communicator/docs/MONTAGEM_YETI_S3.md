@@ -208,7 +208,7 @@ Os pinos também podem ser trocados por `-D` (`include/yeti_config.h` e `COMM_PI
 - [ ] **Display:** "iniciando..." e depois os olhos. Imagem deslocada ou de lado →
       `YETI_TFT_ROTATION`. Cores trocadas → `invert` / `rgb_order` em `src/yeti/face.cpp`.
 - [ ] **Som:** arpejo de 4 notas ao ligar.
-- [ ] **Cabeça:** 1 toque → olhos ^ ^ e piado; 2 toques → tela de clima + `bateria NN%`;
+- [ ] **Cabeça:** 1 toque → olhos ^ ^ e piado; 2 toques → telas dos sensores (clima, luz, presença, movimento, bateria, rede);
       3 toques → `volume NN%`.
 - [ ] **Braços:** direito → `sim` + bochechas verdes; esquerdo → `nao` + vermelhas; os dois
       juntos → abraço (rosa). No serial: `YETI_EVT braco=…`.

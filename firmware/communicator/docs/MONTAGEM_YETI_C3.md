@@ -45,7 +45,7 @@ MPR121. Display, I2S e I2C nos mesmos pinos do `yeti_c3`; o TTP223 vai no **G1**
 | G2, G9 | livres (pinos de boot: não ligar nada que puxe para baixo) |
 | — | RES do display → 10 kΩ ao 3V3 + 100 nF ao GND |
 
-Gestos: os da cabeça (1 toque carinho, 2 toques clima, 3 toques volume, segurar = PTT). Sem
+Gestos: os da cabeça (1 toque carinho, 2 toques telas dos sensores, 3 toques volume, segurar = PTT). Sem
 sensores, a tela de clima mostra `--`.
 
 ```bash
@@ -123,9 +123,9 @@ boca; no alarme a tela pisca invertida; o brilho vira contraste.
 
 | Entrada | O que faz |
 |---------|-----------|
-| TTP223 | 1 toque carinho · 2 toques clima (e bateria %) · 3 toques volume · segurar = fala (PTT); ao soltar o Yeti repete com voz fina (papagaio, até 5 s, `YETI_PARROT`) |
+| TTP223 | 1 toque carinho · 2 toques abrem/fecham as telas dos sensores (clima, luz, presença, movimento, bateria, rede; passam a cada 4 s, 1 toque avança) · 3 toques volume · segurar = fala (PTT); ao soltar o Yeti repete com voz fina (papagaio, até 5 s, `YETI_PARROT`) |
 | LDR | escuro por 30 s → dorme; ajusta o contraste do OLED; "luz" na tela de clima (lux aproximado) |
-| PIR | movimento acorda por 10 s; chegar depois de 2 min sem ninguém → cara feliz + som. Serial: `YETI_EVT pir=1` |
+| PIR | movimento acorda por 10 s; chegar depois de 2 min sem ninguém → cara feliz (com som só após 15 min). Serial: `YETI_EVT pir=1` |
 | Bateria | abaixo de 3,45 V → "bateria fraca" (de novo a cada 5 min) |
 | BMI160 | chacoalhar = tonto; batida acorda; inclinar puxa o olhar |
 
