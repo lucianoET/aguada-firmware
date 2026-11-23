@@ -99,6 +99,13 @@
 #define YETI_VBAT_DIV       2.0f
 #endif
 
+// Ajuste da temperatura (°C, somado à leitura). Dentro do corpo o ESP32 aquece o sensor:
+// compare com um termômetro e ponha a diferença (normalmente negativa). A umidade é
+// recalculada para a temperatura corrigida.
+#ifndef YETI_TEMP_OFFSET
+#define YETI_TEMP_OFFSET    0.0f
+#endif
+
 // ── LDR (luz) e PIR (presença), opcionais: -1 = ausente ───────────────────────
 // LDR: LDR do 3V3 ao pino + resistor YETI_LDR_R ao GND (mais luz → mais tensão). Vira
 // lux aproximado (GL5528: ~10 kΩ a 10 lx, gama 0,7) e só vale sem BH1750.
@@ -130,8 +137,12 @@
 #define YETI_INFO_MS        4000  // tempo da tela de temperatura/umidade
 #define YETI_DARK_LUX       3.0f  // abaixo disso por YETI_DARK_S → dorme
 #define YETI_DARK_S         30
-#define YETI_COLD_C         18.0f
-#define YETI_HOT_C          30.0f
+#define YETI_COLD_C         18.0f // temperatura: abaixo disso sente frio
+#define YETI_HOT_C          32.0f // sensação térmica (índice de calor): acima disso sente calor
+#define YETI_TEMP_HYST      1.5f  // histerese de entrada/saída do calor e do frio
+#define YETI_FEEL_SHOW_MS   4000  // quente/frio: o suor/tremor aparece por isto...
+#define YETI_FEEL_EVERY_S   90    // ...a cada isto (não fica suando o tempo todo)
+#define YETI_BORED_S        180   // sem carinho/toque/voz por isto → entediado
 #ifndef YETI_FPS
 #define YETI_FPS            25    // yeti_c3: 15 (um núcleo só)
 #endif

@@ -9,6 +9,7 @@
 #include "comm_config.h"
 #include "yeti_config.h"
 #include "face.h"
+#include "face_anim.h"
 #include "sensors.h"
 
 // Layout. OLED bicolor (YETI_OLED_BICOLOR): as 16 linhas da faixa amarela viram a
@@ -52,7 +53,7 @@ static uint8_t  s_contrast = 0xFF;
 // Estado animado (aproxima dos alvos a cada quadro).
 static float gx = 0, gy = 0, tgx = 0, tgy = 0;
 static float lid = 0, mouth = 0, happy = 0;
-static uint32_t next_saccade = 0, next_blink = 0, blink_t0 = 0;
+static uint32_t next_saccade = 0;
 
 static inline float approach(float v, float t, float k) { return v + (t - v) * k; }
 
@@ -72,6 +73,7 @@ Mood face_mood(void) { return s_mood; }
 void face_set_gaze(float x, float y) { s_gaze_in_x = x; s_gaze_in_y = y; }
 void face_set_mouth(float level) { s_mouth_in = constrain(level, 0.0f, 1.0f); }
 void face_set_net(bool ok) { s_net = ok; }
+void face_set_bored(bool b) { s_bored = b; }
 void face_show_info(uint32_t ms) { s_info_until = millis() + ms; }
 void face_toast(const char *msg) {
     strncpy(s_toast, msg, sizeof(s_toast) - 1);
@@ -94,8 +96,8 @@ static void center(const char *s, int y, int size) {
 }
 
 // Olho: retângulo arredondado com pálpebra; ^ no feliz; sobrancelha brava no alarme.
-static void draw_eye(int cx, int cy, int side) {
-    const int W = 26, H = EYE_H;
+static void draw_eye(int cx, int cy, int side, float sc = 1) {
+    const int W = 26, H = (int)(EYE_H * sc);
     int h = (int)(H * (1.0f - lid));
     if (h < 3) h = 3;
     int top = cy - h / 2 + (H - h) / 4;
@@ -122,21 +124,24 @@ static void draw_dizzy(int cx, int cy) {
 
 static void draw_face(void) {
     uint32_t now = millis();
+    Quirks q = quirks_tick(s_mood, now);
     if (!isnan(s_gaze_in_x)) {
         tgx = s_gaze_in_x; tgy = s_gaze_in_y;
+    } else if (q.look) {
+        tgx = q.gx; tgy = q.gy;
     } else if (now >= next_saccade) {
         tgx = random(-100, 101) / 100.0f;
         tgy = random(-60, 61) / 100.0f;
         if (random(3) == 0) tgx = tgy = 0;
-        next_saccade = now + random(1200, 4000);
+        next_saccade = now + random(1200, 4000) * (s_bored ? 2 : 1);
     }
-    gx = approach(gx, tgx, 0.4f);
-    gy = approach(gy, tgy, 0.4f);
+    float gk = s_bored ? 0.15f : 0.4f;
+    gx = approach(gx, tgx, gk);
+    gy = approach(gy, tgy, gk);
 
-    float lid_t = 0;
+    float lid_t = q.lid;
     if (s_mood == MOOD_SLEEPY) lid_t = 0.65f;
-    if (now >= next_blink) { blink_t0 = now; next_blink = now + random(2500, 6000); }
-    if (now - blink_t0 < 150 && s_mood != MOOD_ALARM && s_mood != MOOD_DIZZY) lid_t = 1.0f;
+    if (quirk_blink(now) && s_mood != MOOD_ALARM && s_mood != MOOD_DIZZY) lid_t = 1.0f;
     lid = approach(lid, lid_t, 0.6f);
     happy = approach(happy, s_mood == MOOD_HAPPY ? 1.0f : 0.0f, 0.35f);
     mouth = approach(mouth, s_mouth_in, 0.5f);
@@ -149,8 +154,8 @@ static void draw_face(void) {
         draw_dizzy(38 + ex, CY + ey);
         draw_dizzy(90 + ex, CY + ey);
     } else {
-        draw_eye(38 + ex, CY + ey, -1);
-        draw_eye(90 + ex, CY + ey, 1);
+        draw_eye(38 + ex, CY + ey, -1, q.eye_l);
+        draw_eye(90 + ex, CY + ey, 1, q.eye_r);
     }
 
     int mx = 64 + ex / 2;
@@ -163,6 +168,9 @@ static void draw_face(void) {
         s_oled.fillRoundRect(mx - 7, MOUTH_Y - h / 2, 14, h, h / 2 < 3 ? h / 2 : 3, SSD1306_WHITE);
     } else if (s_mood == MOOD_ALARM) {
         s_oled.fillRect(mx - 10, MOUTH_Y - 2, 20, 3, SSD1306_WHITE);
+    } else if (q.yawn > 0.05f) {                 // bocejo: boca que abre e fecha
+        int h = 3 + (int)(q.yawn * 7);
+        s_oled.fillRoundRect(mx - 4 - (int)(q.yawn * 2), MOUTH_Y - h / 2, 8 + (int)(q.yawn * 4), h, 3, SSD1306_WHITE);
     } else {
         s_oled.fillRect(mx - 4, MOUTH_Y - 1, 8, 2, SSD1306_WHITE);
     }

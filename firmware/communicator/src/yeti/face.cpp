@@ -4,6 +4,7 @@
 #include <LovyanGFX.hpp>
 #include "yeti_config.h"
 #include "face.h"
+#include "face_anim.h"
 #include "sensors.h"
 
 // Módulo 1.3" de 7 pinos: sem CS, por isso SPI modo 3. Controlador 240×320 com painel
@@ -74,7 +75,7 @@ static float gx = 0, gy = 0, tgx = 0, tgy = 0;   // olhar
 static float lid = 0;                            // 0 aberto .. 1 fechado
 static float mouth = 0;
 static float happy = 0;                          // 0..1 olhos ^ ^
-static uint32_t next_saccade = 0, next_blink = 0, blink_t0 = 0;
+static uint32_t next_saccade = 0;
 
 static inline float approach(float v, float t, float k) { return v + (t - v) * k; }
 
@@ -102,6 +103,7 @@ void face_set_gaze(float x, float y) { s_gaze_in_x = x; s_gaze_in_y = y; }
 void face_set_mouth(float level) { s_mouth_in = constrain(level, 0.0f, 1.0f); }
 void face_set_brightness(uint8_t v) { s_lcd.setBrightness(v); }
 void face_set_net(bool ok) { s_net = ok; }
+void face_set_bored(bool b) { s_bored = b; }
 void face_show_info(uint32_t ms) { s_info_until = millis() + ms; }
 void face_toast(const char *msg) {
     strncpy(s_toast, msg, sizeof(s_toast) - 1);
@@ -122,8 +124,8 @@ static uint16_t mood_color(void) {
 
 // Um olho: retângulo arredondado com pálpebra (corta de cima), modo ^ (feliz) e
 // sobrancelha brava (triângulo preto no canto interno).
-static void draw_eye(int cx, int cy, int side, uint16_t col) {
-    const int W = 58, H = 78;
+static void draw_eye(int cx, int cy, int side, uint16_t col, float sc = 1) {
+    const int W = 58, H = (int)(78 * sc);
     int h = (int)(H * (1.0f - lid));
     if (h < 6) h = 6;
     int top = cy - h / 2 + (H - h) / 4;          // fecha mais de cima que de baixo
@@ -152,24 +154,27 @@ static void draw_dizzy(int cx, int cy, uint16_t col) {
 static void draw_face(void) {
     uint32_t now = millis();
     uint16_t col = mood_color();
+    Quirks q = quirks_tick(s_mood, now);
 
-    // Olhar: entrada da IMU, senão sacadas aleatórias.
+    // Olhar: entrada da IMU/som, senão trejeito, senão sacadas aleatórias (mais lentas no tédio).
     if (!isnan(s_gaze_in_x)) {
         tgx = s_gaze_in_x; tgy = s_gaze_in_y;
+    } else if (q.look) {
+        tgx = q.gx; tgy = q.gy;
     } else if (now >= next_saccade) {
         tgx = random(-100, 101) / 100.0f;
         tgy = random(-60, 61) / 100.0f;
         if (random(3) == 0) tgx = tgy = 0;
-        next_saccade = now + random(1200, 4000);
+        next_saccade = now + random(1200, 4000) * (s_bored ? 2 : 1);
     }
-    gx = approach(gx, tgx, 0.35f);
-    gy = approach(gy, tgy, 0.35f);
+    float gk = s_bored ? 0.12f : 0.35f;
+    gx = approach(gx, tgx, gk);
+    gy = approach(gy, tgy, gk);
 
-    // Piscar: 140 ms a cada 2,5–6 s (não pisca bravo nem tonto).
-    float lid_t = 0;
+    // Piscar (não pisca bravo nem tonto); pálpebra pesada no tédio.
+    float lid_t = q.lid;
     if (s_mood == MOOD_SLEEPY) lid_t = 0.62f + 0.08f * sinf(now / 900.0f);
-    if (now >= next_blink) { blink_t0 = now; next_blink = now + random(2500, 6000); }
-    if (now - blink_t0 < 140 && s_mood != MOOD_ALARM && s_mood != MOOD_DIZZY) lid_t = 1.0f;
+    if (quirk_blink(now) && s_mood != MOOD_ALARM && s_mood != MOOD_DIZZY) lid_t = 1.0f;
     lid = approach(lid, lid_t, 0.55f);
     happy = approach(happy, s_mood == MOOD_HAPPY ? 1.0f : 0.0f, 0.3f);
     mouth = approach(mouth, s_mouth_in, 0.5f);
@@ -183,8 +188,8 @@ static void draw_face(void) {
         draw_dizzy(68 + ex, CY + ey, col);
         draw_dizzy(172 + ex, CY + ey, col);
     } else {
-        draw_eye(68 + ex, CY + ey, -1, col);
-        draw_eye(172 + ex, CY + ey, 1, col);
+        draw_eye(68 + ex, CY + ey, -1, col, q.eye_l);
+        draw_eye(172 + ex, CY + ey, 1, col, q.eye_r);
     }
 
     // Boca: sorriso no feliz, abre com a voz no TALK/LISTEN, pequena no resto.
@@ -196,6 +201,8 @@ static void draw_face(void) {
         s_spr.fillRoundRect(mx - 16, 182 - h / 2, 32, h, h / 2 < 8 ? h / 2 : 8, col);
     } else if (s_mood == MOOD_ALARM) {
         s_spr.fillRoundRect(mx - 22, 178, 44, 10, 5, col);
+    } else if (q.yawn > 0.05f) {                 // bocejo: boca oval que abre e fecha
+        s_spr.fillEllipse(mx, 182, 10 + (int)(q.yawn * 6), 3 + (int)(q.yawn * 20), col);
     } else {
         s_spr.fillRoundRect(mx - 10, 180, 20, 6, 3, col);
     }

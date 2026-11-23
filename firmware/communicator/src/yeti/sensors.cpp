@@ -42,10 +42,23 @@ static bool htu_read(uint8_t cmd, uint32_t wait_ms, uint16_t *raw) {
     return true;
 }
 
+// Grava temperatura e umidade com YETI_TEMP_OFFSET: mesma umidade absoluta (Magnus),
+// então a relativa cai quando a temperatura corrigida sobe e vice-versa.
+static void set_th(float t, float rh) {
+    if (!isnan(t)) {
+        float tc = t + YETI_TEMP_OFFSET;
+        if (!isnan(rh)) rh *= expf(17.62f * t / (243.12f + t) - 17.62f * tc / (243.12f + tc));
+        s.temp_c = tc;
+    }
+    if (!isnan(rh)) s.rh = constrain(rh, 0.0f, 100.0f);
+}
+
 static void htu_update(void) {
     uint16_t r;
-    if (htu_read(0xF3, 55, &r)) s.temp_c = -46.85f + 175.72f * r / 65536.0f;
-    if (htu_read(0xF5, 20, &r)) s.rh = constrain(-6.0f + 125.0f * r / 65536.0f, 0.0f, 100.0f);
+    float t = NAN, h = NAN;
+    if (htu_read(0xF3, 55, &r)) t = -46.85f + 175.72f * r / 65536.0f;
+    if (htu_read(0xF5, 20, &r)) h = -6.0f + 125.0f * r / 65536.0f;
+    set_th(t, h);
 }
 
 // ── AHT10 / AHT20 / AHT21 (0x38): disparo 0xAC 33 00, pronto em ~80 ms ──────────
@@ -73,8 +86,7 @@ static void aht_update(void) {
     if (rd(AHT_ADDR, b, 6) != 6 || (b[0] & 0x80)) return;   // ainda ocupado: pula
     uint32_t h = ((uint32_t)b[1] << 12) | ((uint32_t)b[2] << 4) | (b[3] >> 4);
     uint32_t t = ((uint32_t)(b[3] & 0x0F) << 16) | ((uint32_t)b[4] << 8) | b[5];
-    s.rh = constrain(h * 100.0f / 1048576.0f, 0.0f, 100.0f);
-    s.temp_c = t * 200.0f / 1048576.0f - 50.0f;
+    set_th(t * 200.0f / 1048576.0f - 50.0f, h * 100.0f / 1048576.0f);
 }
 
 // ── BMI160: ±2 g (16384 LSB/g), ±250 °/s (131,2 LSB/°/s), 100 Hz ──────────────

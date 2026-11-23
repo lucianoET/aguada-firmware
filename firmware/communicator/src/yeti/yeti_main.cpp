@@ -180,9 +180,11 @@ static void audio_task(void *) {
 
 // ── Touch da cabeça: toque = carinho, 2 toques = clima, 3 = volume, segurar = PTT ─
 static uint32_t s_happy_until = 0, s_awake_until = 0;
+static uint32_t s_interact_ms = 0;               // última interação direta (tédio)
 
 static void on_taps(int n) {
     s_awake_until = millis() + 10000;
+    s_interact_ms = millis();
     if (n == 1) {
         s_happy_until = millis() + 2500;
         s_sfx = SFX_HAPPY;
@@ -238,6 +240,17 @@ static void touch_tick(void) {
     if (taps && !down && now - last_up > YETI_TAP_GAP_MS) { on_taps(taps); taps = 0; }
 }
 
+// Sensação térmica: índice de calor (NOAA/Rothfusz); abaixo de ~27 °C ou sem umidade
+// vale a própria temperatura.
+static float feels_like(float t, float rh) {
+    if (isnan(rh) || t < 26.7f) return t;
+    float T = t * 1.8f + 32, R = rh;
+    float hi = -42.379f + 2.04901523f * T + 10.14333127f * R - 0.22475541f * T * R
+             - 6.83783e-3f * T * T - 5.481717e-2f * R * R + 1.22874e-3f * T * T * R
+             + 8.5282e-4f * T * R * R - 1.99e-6f * T * T * R * R;
+    return max(t, (hi - 32) / 1.8f);
+}
+
 // ── Humor, olhar e brilho a partir do estado ────────────────────────────────────
 static void mood_tick(void) {
     const YetiSensors &v = sensors();
@@ -266,6 +279,24 @@ static void mood_tick(void) {
     }
     bool sleepy = dark_since && now - dark_since > YETI_DARK_S * 1000UL && now > s_awake_until;
 
+    // Calor/frio com histerese; enquanto dura, o suor/tremor aparece de tempos em tempos.
+    static int8_t thermal = 0;                   // +1 quente, -1 frio
+    static uint32_t feel_next = 0, feel_until = 0;
+    if (!isnan(v.temp_c)) {
+        float f = feels_like(v.temp_c, v.rh);
+        int8_t was = thermal;
+        if      (thermal != 1  && f >= YETI_HOT_C)                         thermal = 1;
+        else if (thermal != -1 && v.temp_c <= YETI_COLD_C)                 thermal = -1;
+        else if (thermal == 1  && f < YETI_HOT_C - YETI_TEMP_HYST)         thermal = 0;
+        else if (thermal == -1 && v.temp_c > YETI_COLD_C + YETI_TEMP_HYST) thermal = 0;
+        if (thermal && thermal != was) feel_next = now;
+    }
+    if (thermal && now >= feel_next) {
+        feel_until = now + YETI_FEEL_SHOW_MS;
+        feel_next = now + YETI_FEEL_EVERY_S * 1000UL;
+    }
+    bool feel = thermal && now < feel_until;
+
     Mood m = MOOD_IDLE;
     if (alarm_code() != ALARM_CLEAR)                 m = MOOD_ALARM;
     else if (s_on_air || s_parrot)                   m = MOOD_TALK;
@@ -273,9 +304,13 @@ static void mood_tick(void) {
     else if (v.shake_ms && now - v.shake_ms < 3000)  m = MOOD_DIZZY;
     else if (now < s_happy_until)                    m = MOOD_HAPPY;
     else if (sleepy)                                 m = MOOD_SLEEPY;
-    else if (v.temp_c >= YETI_HOT_C)                 m = MOOD_HOT;
-    else if (v.temp_c <= YETI_COLD_C)                m = MOOD_COLD;
+    else if (feel && thermal > 0)                    m = MOOD_HOT;
+    else if (feel)                                   m = MOOD_COLD;
     face_set_mood(m);
+
+    // Tédio: tempo sem ninguém mexer (carinho, PTT, braços, chacoalhar, voz, cumprimento).
+    if (m != MOOD_IDLE && m != MOOD_SLEEPY && m != MOOD_HOT && m != MOOD_COLD) s_interact_ms = now;
+    face_set_bored(m == MOOD_IDLE && now - s_interact_ms > YETI_BORED_S * 1000UL);
     face_set_mouth(s_level);
     face_set_net(voice_net_ready());
 
@@ -305,6 +340,7 @@ static void arms_tick(void) {
     static const char *const name[] = { "", "nao", "sim", "gatilho_E", "gatilho_D", "abraco" };
     Serial.printf("YETI_EVT braco=%s\n", name[e]);
     s_awake_until = millis() + 10000;
+    s_interact_ms = millis();
     switch (e) {
         case ARM_TAP_R:  face_toast("sim");  body_leds_flash(0, 160, 0, 400);  s_sfx = SFX_BEEP; break;
         case ARM_TAP_L:  face_toast("nao");  body_leds_flash(160, 0, 0, 400);  s_sfx = SFX_BEEP; break;
