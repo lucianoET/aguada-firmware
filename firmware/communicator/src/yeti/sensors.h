@@ -13,6 +13,7 @@ struct YetiSensors {
     uint32_t motion_ms = 0;              // millis() do último movimento (0 = nunca)
     float temp_c = NAN, rh = NAN;        // HTU21D ou AHT10/AHT2x
     float lux_v = NAN;                   // BH1750 ou LDR (aproximado)
+    float ldr_mv = NAN;                  // LDR: tensão crua no pino (diagnóstico)
     float ax = 0, ay = 0, az = 1;        // g (IMU)
     float g0x = 0, g0y = 0, g0z = 1;     // gravidade em repouso (normalizada, do boot)
     bool  g0_ok = false;

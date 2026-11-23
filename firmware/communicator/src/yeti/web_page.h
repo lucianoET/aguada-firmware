@@ -50,6 +50,12 @@ button:disabled{opacity:.5;cursor:wait}
 .lab span{color:var(--dim);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 footer{color:var(--dim);font-size:12px;text-align:center;margin-top:18px}
 .hide{display:none}
+.file{flex:2;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;border:1px dashed var(--line);
+color:var(--dim);font-size:14px;padding:0 10px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file.ok{color:var(--txt);border-style:solid}
+#fw{display:none}
+#otabar{background:var(--acc)}
+.err{color:var(--bad)!important}
 </style></head><body>
 <header><h1 id="nome">Yeti</h1><span class="chip" id="humor">…</span><span class="dot" id="online" title="conexão"></span></header>
 <div id="off">Sem resposta do Yeti — tentando de novo…</div>
@@ -57,7 +63,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;margin-top:18px}
  <div class="card" id="c-clima"><div class="t">CLIMA</div>
   <div class="big" id="temp">--</div><div class="sub" id="umid">umidade --</div><div class="sub" id="sens"></div></div>
  <div class="card" id="c-luz"><div class="t">LUZ</div>
-  <div class="big" id="lux">--</div><div class="bar"><i id="luxbar"></i></div><div class="sub" id="luxl"></div></div>
+  <div class="big" id="lux">--</div><div class="bar"><i id="luxbar"></i></div><div class="sub" id="luxl"></div><div class="sub" id="ldrmv"></div></div>
  <div class="card" id="c-pres"><div class="t">PRESENÇA</div>
   <div class="big" style="font-size:22px"><span class="pulse" id="mov"></span><span id="pres">--</span></div><div class="sub" id="visto"></div></div>
  <div class="card" id="c-mov"><div class="t">MOVIMENTO</div>
@@ -71,6 +77,10 @@ footer{color:var(--dim);font-size:12px;text-align:center;margin-top:18px}
   <div class="row" id="vol"></div></div>
  <div class="card wide"><div class="lab"><div class="t">TELAS NO DISPLAY</div><span id="tela">--</span></div>
   <div class="row"><button data-a="abrir">Abrir</button><button data-a="proxima">Próxima</button><button data-a="fechar">Fechar</button></div></div>
+ <div class="card wide"><div class="lab"><div class="t">FIRMWARE</div><span id="fwv">--</span></div>
+  <div class="row"><label class="file" for="fw" id="fwn">Escolher arquivo .bin</label><input type="file" id="fw" accept=".bin">
+  <button id="otab" disabled>Gravar</button></div>
+  <div class="bar hide" id="otap"><i id="otabar"></i></div><div class="sub" id="otas"></div></div>
 </div>
 <footer id="rod"></footer>
 <script>
@@ -83,13 +93,14 @@ function luxl(l){return l<3?'escuro':l<50?'penumbra':l<1000?'claro':'sol'}
 function show(id,on){$(id).classList.toggle('hide',!on)}
 function render(d){
  $('nome').textContent=d.nome[0]+d.nome.slice(1).toLowerCase();document.title=$('nome').textContent;
- $('humor').textContent=d.humor;
+ $('humor').textContent=d.tela_off?'dormindo · tela apagada':d.humor;
  show('c-clima',d.temp!=null);
  if(d.temp!=null){const t=$('temp');t.textContent=d.temp.toFixed(1)+'°';
   t.style.color=d.sens>=d.quente?'var(--hot)':d.temp<=d.frio?'var(--cold)':'var(--acc)';
   $('umid').textContent='umidade '+(d.umid==null?'--':d.umid+'%');$('sens').textContent=d.sens==null?'':'sensação '+d.sens+'°'}
  show('c-luz',d.lux!=null);
- if(d.lux!=null){$('lux').textContent=d.lux+' lx';$('luxbar').style.width=Math.min(100,Math.log10(d.lux+1)/4*100)+'%';$('luxl').textContent=luxl(d.lux)}
+ if(d.lux!=null){$('lux').textContent=d.lux+' lx';$('luxbar').style.width=Math.min(100,Math.log10(d.lux+1)/4*100)+'%';$('luxl').textContent=luxl(d.lux);
+  $('ldrmv').textContent=d.ldr_mv==null?'':'sensor '+d.ldr_mv+' mV'}
  show('c-pres',d.pir);
  const here=d.mov||(d.visto!=null&&d.visto<10);
  $('pres').textContent=here?'alguém aqui':'ninguém';$('mov').classList.toggle('on',d.mov);$('visto').textContent=ago(d.visto);
@@ -109,7 +120,9 @@ function render(d){
  $('volv').textContent=d.volume+'%';
  document.querySelectorAll('#vol button').forEach(b=>b.classList.toggle('sel',+b.dataset.v==d.volume));
  $('tela').textContent=d.tela?'mostrando '+d.tela.toLowerCase():'fechadas';
- $('rod').textContent=d.nome+' · nó '+d.no+' · ligado há '+up(d.uptime);
+ $('rod').textContent=d.ip+' · nó '+d.no+' · ligado há '+up(d.uptime);
+ $('fwv').textContent=d.fw+' · '+(d.fw_kb/1024).toFixed(2)+' de '+(d.fw_max_kb/1024).toFixed(1)+' MB';
+ if(!d.fw_max_kb&&!sending){$('otas').textContent='sem espaço para gravação pela página (partição sem OTA)';$('otas').className='sub err'}
 }
 function online(ok){$('online').classList.toggle('on',ok);$('off').style.display=ok?'none':'block'}
 async function poll(){if(busy)return;try{const r=await fetch('/api',{cache:'no-store'});render(await r.json());online(true)}catch(e){online(false)}}
@@ -119,5 +132,22 @@ async function cmd(url,btns){busy=true;btns.forEach(b=>b.disabled=true);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  const g=[...b.parentNode.querySelectorAll('button')];
  if(b.dataset.v!=null)cmd('/api/volume?v='+b.dataset.v,g);else if(b.dataset.a)cmd('/api/telas?acao='+b.dataset.a,g)});
+let sending=false;
+function ostat(t,err){$('otas').textContent=t;$('otas').className='sub'+(err?' err':'')}
+$('fw').onchange=async()=>{const f=$('fw').files[0];$('otab').disabled=true;
+ if(!f){$('fwn').textContent='Escolher arquivo .bin';$('fwn').classList.remove('ok');return}
+ $('fwn').textContent=f.name+' · '+(f.size/1024|0)+' KB';$('fwn').classList.add('ok');
+ const b=new Uint8Array(await f.slice(0,1).arrayBuffer());
+ if(b[0]!=0xE9){ostat('não parece firmware de ESP32 (use .pio/build/…/firmware.bin)',true);return}
+ ostat('');$('otab').disabled=false};
+$('otab').onclick=()=>{const f=$('fw').files[0];if(!f||sending)return;
+ if(!confirm('Gravar '+f.name+'? O Yeti reinicia no fim.'))return;
+ const x=new XMLHttpRequest(),fd=new FormData();fd.append('firmware',f,f.name);
+ sending=busy=true;$('otab').disabled=true;show('otap',true);$('otabar').style.width='0';ostat('enviando…');
+ x.upload.onprogress=e=>{if(e.lengthComputable){const p=e.loaded/e.total*100;$('otabar').style.width=p+'%';ostat(p<100?'enviando '+(p|0)+'%':'gravando…')}};
+ const fail=t=>{ostat(t,true);sending=busy=false;$('otab').disabled=false};
+ x.onload=()=>{if(x.status==200){ostat('gravado, reiniciando…');setTimeout(()=>location.reload(),10000)}else fail('erro: '+(x.responseText||x.status))};
+ x.onerror=()=>fail('falha no envio — o Yeti está ligado na rede?');
+ x.open('POST','/update');x.send(fd)};
 poll();setInterval(poll,2000);
 </script></body></html>)HTML";

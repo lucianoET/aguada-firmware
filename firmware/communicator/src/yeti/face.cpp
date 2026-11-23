@@ -103,7 +103,15 @@ void face_set_mood(Mood m) {
 Mood face_mood(void) { return s_mood; }
 void face_set_gaze(float x, float y) { s_gaze_in_x = x; s_gaze_in_y = y; }
 void face_set_mouth(float level) { s_mouth_in = constrain(level, 0.0f, 1.0f); }
-void face_set_brightness(uint8_t v) { s_lcd.setBrightness(v); }
+static uint8_t s_bl = 160;
+static bool    s_power = true;
+void face_set_brightness(uint8_t v) { s_bl = v; if (s_power) s_lcd.setBrightness(v); }
+void face_set_power(bool on) {
+    if (on == s_power) return;
+    s_power = on;
+    s_lcd.setBrightness(on ? s_bl : 0);
+}
+bool face_power(void) { return s_power; }
 void face_set_net(bool ok) { s_net = ok; }
 void face_set_bored(bool b) { s_bored = b; }
 void face_toast(const char *msg) {
@@ -399,7 +407,7 @@ static void draw_page(int p) {
 }
 
 void face_draw(void) {
-    if (!s_ok) return;
+    if (!s_ok || !s_power) return;
     int pg = page_tick();
     if (pg >= 0) draw_page(pg);
     else         draw_face();

@@ -188,6 +188,7 @@ static void lux_update(void) {
 // ── LDR: divisor LDR (3V3 → pino) + YETI_LDR_R (pino → GND) ──────────────────────
 static void ldr_update(void) {
     float mv = analogReadMilliVolts(YETI_PIN_LDR);
+    s.ldr_mv = mv;
     if (mv < 5) { s.lux_v = 0; return; }
     float r = YETI_LDR_R * (3300.0f - mv) / mv;              // resistência do LDR
     float lux = 10.0f * powf(fmaxf(r, 1.0f) / 10000.0f, -1.0f / 0.7f);
@@ -214,8 +215,8 @@ static void sensors_task(void *) {
         }
         if (now - t_log >= 10000) {
             t_log = now;
-            Serial.printf("YETI t=%.1fC rh=%.0f%% lux=%.0f a=(%.2f %.2f %.2f) pir=%d\n",
-                          s.temp_c, s.rh, s.lux_v, s.ax, s.ay, s.az, s.pir ? (int)s.motion : -1);
+            Serial.printf("YETI t=%.1fC rh=%.0f%% lux=%.0f ldr=%.0fmV a=(%.2f %.2f %.2f) pir=%d\n",
+                          s.temp_c, s.rh, s.lux_v, s.ldr_mv, s.ax, s.ay, s.az, s.pir ? (int)s.motion : -1);
         }
         vTaskDelay(pdMS_TO_TICKS(20));
     }

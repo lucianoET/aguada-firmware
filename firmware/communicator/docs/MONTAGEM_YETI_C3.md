@@ -123,7 +123,7 @@ boca; no alarme a tela pisca invertida; o brilho vira contraste.
 
 | Entrada | O que faz |
 |---------|-----------|
-| TTP223 | 1 toque carinho · 2 toques abrem/fecham as telas dos sensores (clima, luz, presença, movimento, bateria, rede; 1 toque avança; fecham após 5 min sem toque) · 3 toques volume · segurar = fala (PTT); ao soltar o Yeti repete com voz fina (papagaio, até 5 s, `YETI_PARROT`) |
+| TTP223 | 1 toque carinho · 2 toques abrem/fecham as telas dos sensores (clima, luz, presença, movimento, bateria, rede; 1 toque avança; fecham após 5 min sem toque) · 3 toques volume · segurar = fala (PTT); ao soltar o Yeti repete com voz fina (papagaio, até 3 s, `YETI_PARROT`) |
 | LDR | escuro por 30 s → dorme; ajusta o contraste do OLED; "luz" na tela de clima (lux aproximado) |
 | PIR | movimento acorda por 10 s; chegar depois de 2 min sem ninguém → cara feliz (com som só após 15 min). Serial: `YETI_EVT pir=1` |
 | Bateria | abaixo de 3,45 V → "bateria fraca" (de novo a cada 5 min) |

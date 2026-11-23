@@ -50,6 +50,7 @@ static bool     s_net = false;
 static uint32_t s_toast_until = 0;
 static char     s_toast[22] = "";
 static uint8_t  s_contrast = 0xFF;
+static bool     s_power = true;
 
 // Estado animado (aproxima dos alvos a cada quadro).
 static float gx = 0, gy = 0, tgx = 0, tgy = 0;
@@ -88,6 +89,13 @@ void face_set_brightness(uint8_t v) {
     s_oled.ssd1306_command(SSD1306_SETCONTRAST);
     s_oled.ssd1306_command(v);
 }
+
+void face_set_power(bool on) {
+    if (!s_ok || on == s_power) return;
+    s_power = on;
+    s_oled.ssd1306_command(on ? SSD1306_DISPLAYON : SSD1306_DISPLAYOFF);
+}
+bool face_power(void) { return s_power; }
 
 static void center(const char *s, int y, int size) {
     s_oled.setTextSize(size);
@@ -332,7 +340,7 @@ static void draw_bar(int pg) {
 }
 
 void face_draw(void) {
-    if (!s_ok) return;
+    if (!s_ok || !s_power) return;
     s_oled.clearDisplay();
     int pg = page_tick();
     if (pg >= 0) draw_page(pg);

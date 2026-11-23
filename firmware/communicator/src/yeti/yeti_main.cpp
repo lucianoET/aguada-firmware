@@ -191,6 +191,7 @@ static void on_taps(int n) {
     Serial.printf("YETI_EVT toques=%d\n", n);
     s_awake_until = millis() + 10000;
     s_interact_ms = millis();
+    if (!face_power()) return;                   // tela apagada: o toque só acorda
     if (n == 1) {
         if (face_info_next()) return;            // nas telas: um toque = próxima
         s_happy_until = millis() + 2500;
@@ -298,6 +299,17 @@ static void mood_tick(void) {
     else if (feel)                                   m = MOOD_COLD;
     face_set_mood(m);
 
+    // Modo noite: dormindo há YETI_NIGHT_OFF_S (escuro, sem movimento nem toque) → apaga a
+    // tela. Qualquer coisa que tire do sono (luz, PIR, toque, alarme) acende de novo.
+    static uint32_t sleep_t0 = 0;
+    if (m != MOOD_SLEEPY) sleep_t0 = 0;
+    else if (!sleep_t0) sleep_t0 = now;
+    bool off = sleep_t0 && now - sleep_t0 > YETI_NIGHT_OFF_S * 1000UL && !face_info_active();
+    if (off == face_power()) {
+        face_set_power(!off);
+        Serial.printf("YETI_EVT tela=%s\n", off ? "apagada" : "acesa");
+    }
+
     // Tédio: tempo sem ninguém mexer (carinho, PTT, braços, chacoalhar, voz, cumprimento).
     if (m != MOOD_IDLE && m != MOOD_SLEEPY && m != MOOD_HOT && m != MOOD_COLD) s_interact_ms = now;
     face_set_bored(m == MOOD_IDLE && now - s_interact_ms > YETI_BORED_S * 1000UL);
@@ -377,6 +389,25 @@ static void ui_task(void *) {
     }
 }
 
+// O audio_task só lê s_rec entre um PTT e o fim da repetição; zerar o ponteiro antes de
+// liberar e esperar um pouco basta (ninguém grava voz enquanto o firmware sobe).
+void yeti_ram_release(void) {
+    uint8_t *p = s_rec;
+    if (!p) return;
+    s_rec = nullptr;
+    s_rec_cap = 0;
+    vTaskDelay(pdMS_TO_TICKS(100));
+    free(p);
+}
+
+void yeti_ram_restore(void) {
+    if (!YETI_PARROT || s_rec) return;
+    uint8_t *p = (uint8_t *)malloc(YETI_PARROT_S * AUDIO_RATE_HZ);
+    if (!p) return;
+    s_rec_cap = YETI_PARROT_S * AUDIO_RATE_HZ;
+    s_rec = p;
+}
+
 // ── Setup ───────────────────────────────────────────────────────────────────────
 void setup() {
     Serial.begin(115200);
@@ -389,6 +420,7 @@ void setup() {
     sensors_begin();
     body_begin();
 
+    WiFi.setHostname(web_host());                // nome do Yeti na lista do roteador
     WiFi.mode(WIFI_STA);
     WiFi.setSleep(false);
     uint8_t mac[6];
@@ -430,12 +462,34 @@ void setup() {
     xTaskCreate(ui_task,    "ui",    8192, nullptr, 2, nullptr);   // + servidor web
 }
 
+// Vigia do link: às vezes o rádio fica "conectado" mas surdo (não responde nem ARP, sem
+// evento de queda). A cada 10 s abre TCP no roteador; 3 falhas seguidas → reconecta.
+static void link_watch(void) {
+    static uint32_t last = 0;
+    static uint8_t fails = 0;
+    if (!WiFi.isConnected() || millis() - last < 10000) return;
+    last = millis();
+    WiFiClient c;
+    bool ok = c.connect(WiFi.gatewayIP(), 80, 1500);
+    c.stop();
+    if (ok) { if (fails) Serial.printf("YETI_EVT link=ok (após %u falhas)\n", fails); fails = 0; return; }
+    fails++;
+    Serial.printf("YETI_EVT link=falha %u rssi=%d\n", fails, WiFi.RSSI());
+    if (fails >= 3) {
+        Serial.println("YETI_EVT wifi=reconectando");
+        fails = 0;
+        WiFi.disconnect();
+        WiFi.begin(WIFI_SSID, WIFI_PASS);
+    }
+}
+
 void loop() {
     static uint32_t last = 0;
     if (strlen(WIFI_SSID) && !WiFi.isConnected() && millis() - last > 10000) {
         last = millis();
         WiFi.reconnect();
     }
+    link_watch();
     if (WiFi.isConnected() && !voice_net_ready()) voice_net_begin(s_node_id, alarm_on_remote);
     delay(100);
 }

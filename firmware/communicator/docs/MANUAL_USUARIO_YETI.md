@@ -63,8 +63,9 @@ automações.
 | Olhos bravos, piscando | **vermelho** | **ALARME** — siga o procedimento de emergência |
 | Espirais | — | foi chacoalhado |
 | Olhos semicerrados, "z z z" | cinza, tela fraca | dormindo (sala escura há 30 s) |
+| Tela apagada | — | modo noite: dormindo há 10 min. Luz, movimento ou toque acendem (o toque só acorda, não faz mais nada) |
 | Tremendo | azul | sala fria (≤ 18 °C) |
-| Gota de suor | laranja | sala quente (≥ 30 °C) |
+| Gota de suor | laranja | sala quente (sensação ≥ 32 °C; aparece de vez em quando) |
 
 O ponto no canto superior direito da tela: **verde** = na rede de voz; **cinza** = sem WiFi.
 
@@ -117,14 +118,27 @@ Enquanto a sirene toca, os anúncios não saem neste Yeti.
 
 ---
 
-## 7. Problemas comuns
+## 7. Página no celular
+
+No mesmo WiFi, abra `http://<ip do Yeti>` (o IP aparece na tela REDE: 2 toques e avance
+até ela). A página mostra os sensores ao vivo e permite:
+
+- **Volume:** 0, 25, 50, 75 ou 100 %.
+- **Telas no display:** abrir, próxima, fechar.
+- **Firmware:** escolha o `firmware.bin` e toque **Gravar**. A barra mostra o envio (~30 s);
+  o Yeti reinicia sozinho e a página volta em seguida. Arquivo errado é recusado sem gravar.
+
+---
+
+## 8. Problemas comuns
 
 | O que acontece | O que fazer |
 |----------------|-------------|
 | Tela apagada e sem som ao ligar | carregar a bateria; conferir a chave |
 | `sem WiFi` ao segurar a cabeça | aguardar 1 min (reconecta sozinho); se continuar, avisar a manutenção |
 | Braço responde sozinho ou não responde | desligar e ligar **sem tocar nos braços** |
-| Fica dormindo com a sala acesa | o sensor de luz (furo no rosto) está tapado |
+| Fica dormindo com a sala acesa | o sensor de luz (furo no rosto) está tapado; na página, LUZ mostra a tensão do sensor (perto de 0 mV com luz = fio solto) |
+| Tela apagada à noite | normal (modo noite); acenda a luz, passe a mão na frente ou toque |
 | Temperatura diferente do termômetro da sala | normal até ~1 °C; mais que isso, avisar a manutenção |
 | Ninguém ouve meu anúncio | conferir se o rosto ficou **verde**; falar só depois do gongo |
 | Rosto vermelho sem emergência | alarme de teste ou disparo em outro posto: confirme com a central |

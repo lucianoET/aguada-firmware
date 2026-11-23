@@ -132,7 +132,7 @@
 #ifndef YETI_PARROT
 #define YETI_PARROT         1     // soltar a cabeça → o Yeti repete o que ouviu, com voz fina
 #endif
-#define YETI_PARROT_S       5     // máximo gravado (µ-law: 16 KB/s de RAM)
+#define YETI_PARROT_S       3     // máximo gravado (µ-law: 16 KB/s de RAM; 5 s deixava o heap em ~20 KB)
 #define YETI_PARROT_PITCH   1.3f  // >1 = mais agudo e mais rápido
 #define YETI_PARROT_PRE_MS  700   // áudio guardado antes de segurar (o PTT só abre após YETI_HOLD_PTT_MS)
 #define YETI_PARROT_MIN     0.12f // nível mínimo (0..1) para valer a pena repetir
@@ -140,6 +140,9 @@
 #define YETI_INFO_MS        300000 // telas dos sensores: fecham após 5 min sem toque
 #define YETI_DARK_LUX       3.0f  // abaixo disso por YETI_DARK_S → dorme
 #define YETI_DARK_S         30
+#ifndef YETI_NIGHT_OFF_S
+#define YETI_NIGHT_OFF_S    600   // dormindo por isto → apaga a tela (luz, movimento ou toque acendem)
+#endif
 #define YETI_COLD_C         18.0f // temperatura: abaixo disso sente frio
 #define YETI_HOT_C          32.0f // sensação térmica (índice de calor): acima disso sente calor
 #define YETI_TEMP_HYST      1.5f  // histerese de entrada/saída do calor e do frio
