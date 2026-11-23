@@ -137,7 +137,7 @@
 #define YETI_PARROT_PRE_MS  700   // áudio guardado antes de segurar (o PTT só abre após YETI_HOLD_PTT_MS)
 #define YETI_PARROT_MIN     0.12f // nível mínimo (0..1) para valer a pena repetir
 #define YETI_TAP_GAP_MS     350   // fim de uma sequência de toques
-#define YETI_INFO_MS        4000  // tempo de cada tela dos sensores
+#define YETI_INFO_MS        300000 // telas dos sensores: fecham após 5 min sem toque
 #define YETI_DARK_LUX       3.0f  // abaixo disso por YETI_DARK_S → dorme
 #define YETI_DARK_S         30
 #define YETI_COLD_C         18.0f // temperatura: abaixo disso sente frio

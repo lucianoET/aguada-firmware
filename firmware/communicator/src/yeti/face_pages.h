@@ -1,7 +1,7 @@
 #pragma once
-// Telas dos sensores, comuns aos dois rostos (TFT e OLED). Dois toques abrem; passam
-// sozinhas a cada YETI_INFO_MS; um toque avança; dois toques fecham. Só entram as telas
-// cujo sensor existe (rede sempre).
+// Telas dos sensores, comuns aos dois rostos (TFT e OLED). Dois toques abrem; um toque
+// avança (da última volta à primeira); dois toques fecham; sem toque por YETI_INFO_MS,
+// fecham sozinhas. Só entram as telas cujo sensor existe (rede sempre).
 #include <Arduino.h>
 #include <math.h>
 #include "face.h"
@@ -12,7 +12,7 @@ enum Page : uint8_t { PG_CLIMA, PG_LUZ, PG_PRESENCA, PG_MOVIMENTO, PG_BATERIA, P
 static const char *const PAGE_TITLE[PG_N] = { "CLIMA", "LUZ", "PRESENCA", "MOVIMENTO", "BATERIA", "REDE" };
 
 static int8_t   s_page = -1;                     // -1 = fora das telas
-static uint32_t s_page_until = 0, s_page_ms = 4000;
+static uint32_t s_page_until = 0, s_page_ms = 300000;
 
 static bool page_ok(int p) {
     const YetiSensors &v = sensors();
@@ -26,10 +26,13 @@ static bool page_ok(int p) {
     }
 }
 
-// Avança para a próxima tela disponível depois de `from`; passou da última → fecha.
+// Vai para a próxima tela disponível depois de `from` (da última volta à primeira) e
+// renova o prazo de fechar.
 static void page_goto(int from) {
-    for (int p = from + 1; p < PG_N; p++)
+    for (int i = 1; i <= PG_N; i++) {
+        int p = (from + i + PG_N) % PG_N;
         if (page_ok(p)) { s_page = p; s_page_until = millis() + s_page_ms; return; }
+    }
     s_page = -1;
 }
 
@@ -38,11 +41,11 @@ static int page_index(void) { int n = 0; for (int p = 0; p < s_page; p++) n += p
 
 // Chamar no começo de cada quadro; devolve a tela atual ou -1.
 static int page_tick(void) {
-    if (s_page >= 0 && (int32_t)(millis() - s_page_until) >= 0) page_goto(s_page);
+    if (s_page >= 0 && (int32_t)(millis() - s_page_until) >= 0) s_page = -1;   // sem toque: fecha
     return s_page;
 }
 
-void face_show_info(uint32_t ms) { s_page_ms = ms; page_goto(-1); }
+void face_show_info(uint32_t ms) { s_page_ms = ms; page_goto(PG_N - 1); }
 bool face_info_active(void) { return s_page >= 0; }
 void face_info_close(void) { s_page = -1; }
 bool face_info_next(void) {

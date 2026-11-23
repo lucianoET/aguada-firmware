@@ -35,7 +35,7 @@ Esquerdo e direito = de quem olha o Yeti de frente.
 | Gesto | O que acontece |
 |-------|----------------|
 | **1 toque** na cabeça | olhos felizes ^ ^, sorriso e um piado |
-| **2 toques** | telas dos sensores: clima, luz, presença, movimento (nível de bolha), bateria e rede. Passam sozinhas a cada 4 s; 1 toque avança, 2 toques fecham. Só aparecem as dos sensores ligados |
+| **2 toques** | telas dos sensores: clima, luz, presença, movimento (nível de bolha), bateria e rede. 1 toque passa para a próxima (da última volta à primeira), 2 toques fecham; sem toque, fecham sozinhas em 5 min. Só aparecem as dos sensores ligados |
 | **3 toques** | muda o volume: 25 % → 50 % → 75 % → 100 % → 25 % |
 | **Segurar** a cabeça (½ s) | **fala para todos** (veja a seção 4) |
 | Tocar o braço **direito** | `sim`, bochechas verdes, bipe |
