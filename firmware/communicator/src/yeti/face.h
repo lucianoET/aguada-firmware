@@ -28,5 +28,6 @@ void face_show_info(uint32_t ms);           // telas dos sensores, ms cada (pass
 bool face_info_next(void);                  // próxima tela; false se não estava nas telas
 bool face_info_active(void);
 void face_info_close(void);
+const char *face_info_title(void);         // título da tela aberta, nullptr se fechadas
 void face_toast(const char *msg);           // texto curto no rodapé por 2 s
 void face_draw(void);                       // um quadro (chamar a ~YETI_FPS)

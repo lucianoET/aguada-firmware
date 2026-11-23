@@ -49,6 +49,7 @@ static int page_tick(void) {
 void face_show_info(uint32_t ms) { s_page_ms = ms; page_goto(PG_N - 1); }
 bool face_info_active(void) { return s_page >= 0; }
 void face_info_close(void) { s_page = -1; }
+const char *face_info_title(void) { return s_page >= 0 ? PAGE_TITLE[s_page] : nullptr; }
 bool face_info_next(void) {
     if (s_page < 0) return false;
     page_goto(s_page);

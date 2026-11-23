@@ -19,6 +19,7 @@
 #include "face.h"
 #include "sensors.h"
 #include "body.h"
+#include "web.h"
 
 static const char *TAG = "yeti";
 
@@ -365,6 +366,7 @@ static void ui_task(void *) {
         arms_tick();
         vbat_tick();
         alarm_tick();
+        web_tick();
         uint32_t now = millis();
         if (now - last >= 1000 / YETI_FPS) {
             last = now;
@@ -415,6 +417,7 @@ void setup() {
         ESP_LOGI(TAG, "papagaio: %s (%u s)", s_rec ? "ok" : "sem RAM", (unsigned)YETI_PARROT_S);
     }
     s_sfx = SFX_BOOT;
+    web_begin(s_node_id);
 
     uint8_t ch; wifi_second_chan_t sc;
     esp_wifi_get_channel(&ch, &sc);
@@ -424,7 +427,7 @@ void setup() {
                   audio_mic_stereo(), (double)body_vbat());
 
     xTaskCreate(audio_task, "audio", 6144, nullptr, 5, nullptr);
-    xTaskCreate(ui_task,    "ui",    6144, nullptr, 2, nullptr);
+    xTaskCreate(ui_task,    "ui",    8192, nullptr, 2, nullptr);   // + servidor web
 }
 
 void loop() {
