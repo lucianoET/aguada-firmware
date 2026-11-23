@@ -119,6 +119,13 @@
 
 // ── Comportamento ──────────────────────────────────────────────────────────────
 #define YETI_HOLD_PTT_MS    500   // segurar a cabeça = falar (PTT)
+#ifndef YETI_PARROT
+#define YETI_PARROT         1     // soltar a cabeça → o Yeti repete o que ouviu, com voz fina
+#endif
+#define YETI_PARROT_S       5     // máximo gravado (µ-law: 16 KB/s de RAM)
+#define YETI_PARROT_PITCH   1.3f  // >1 = mais agudo e mais rápido
+#define YETI_PARROT_PRE_MS  700   // áudio guardado antes de segurar (o PTT só abre após YETI_HOLD_PTT_MS)
+#define YETI_PARROT_MIN     0.12f // nível mínimo (0..1) para valer a pena repetir
 #define YETI_TAP_GAP_MS     350   // fim de uma sequência de toques
 #define YETI_INFO_MS        4000  // tempo da tela de temperatura/umidade
 #define YETI_DARK_LUX       3.0f  // abaixo disso por YETI_DARK_S → dorme

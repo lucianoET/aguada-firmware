@@ -15,6 +15,7 @@
 #include "voice_net.h"
 #include "alarm.h"
 #include "tones.h"
+#include "ulaw.h"
 #include "face.h"
 #include "sensors.h"
 #include "body.h"
@@ -27,6 +28,11 @@ static volatile bool  s_on_air = false;
 static volatile float s_level = 0;           // nível da voz (mic no ar ou falante) 0..1
 static volatile float s_sound_dir = 0;       // -1 esquerda .. +1 direita (mics estéreo)
 static volatile uint32_t s_sound_ms = 0;     // millis() do último som alto
+
+// Papagaio: o PTT grava em µ-law e, ao soltar, o Yeti repete com voz fina.
+static uint8_t *s_rec = nullptr;
+static size_t   s_rec_cap = 0;
+static volatile bool s_parrot = false;       // repetindo (boca mexe, humor "falando")
 
 // ── Efeitos sonoros ─────────────────────────────────────────────────────────────
 enum Sfx : uint8_t { SFX_NONE, SFX_BOOT, SFX_HAPPY, SFX_BEEP };
@@ -52,9 +58,7 @@ static float rms01(const int16_t *p, size_t n) {
 }
 
 // Ocioso com 2 mics: som alto de um lado → o Yeti olha para lá. Bloqueia 20 ms no I2S.
-static void listen_dir(int32_t *raw, int16_t *pcm) {
-    audio_read_mic(raw, AUDIO_FRAME);
-    for (int i = 0; i < AUDIO_FRAME; i++) pcm[i] = raw[i] >> 8;
+static void sound_dir(const int16_t *pcm) {
     if (rms01(pcm, AUDIO_FRAME) < YETI_SOUND_LEVEL) return;
     float l, r;
     audio_mic_energy(&l, &r);
@@ -62,6 +66,17 @@ static void listen_dir(int32_t *raw, int16_t *pcm) {
     s_sound_dir = s_sound_dir * 0.6f + constrain(d * 3.0f, -1.0f, 1.0f) * 0.4f;
     s_sound_ms = millis();
 }
+
+static void listen_dir(int32_t *raw, int16_t *pcm) {
+    audio_read_mic(raw, AUDIO_FRAME);
+    for (int i = 0; i < AUDIO_FRAME; i++) pcm[i] = raw[i] >> 8;
+    sound_dir(pcm);
+}
+
+// Pré-gravação do papagaio: anel com os últimos YETI_PARROT_PRE_MS do mic (µ-law).
+#define PRE_N (YETI_PARROT_PRE_MS * AUDIO_RATE_HZ / 1000)
+static uint8_t s_pre[PRE_N];
+static size_t  s_pre_w = 0;                  // total escrito (posição = % PRE_N)
 
 // ── Task de áudio (mesmo fluxo do communicator + efeitos e nível p/ a boca) ─────
 static void audio_task(void *) {
@@ -72,13 +87,27 @@ static void audio_task(void *) {
     int  chime = 0;
     Sfx  sfx = SFX_NONE;
     int  sfx_i = 0;
+    size_t rec_n = 0;          // amostras gravadas no PTT atual
+    float  rec_peak = 0;
+    float  play_pos = -1;      // posição da repetição (<0 = parado)
 
     for (;;) {
         if (s_ptt) {
             if (!was_tx) {
+                rec_n = 0;
+                rec_peak = 0;
+                play_pos = -1;
+                s_parrot = false;
                 voice_rx_enable(false);
-                dsp.reset();
-                chime = COMM_PTT_CHIME ? 0 : 24;
+                if (YETI_PARROT && s_rec) {
+                    // Começa pelo que já foi dito enquanto o dedo segurava; sem bipe (abriria um buraco).
+                    size_t n = s_pre_w < PRE_N ? s_pre_w : PRE_N;
+                    for (size_t i = 0; i < n; i++) s_rec[rec_n++] = s_pre[(s_pre_w - n + i) % PRE_N];
+                    chime = 24;
+                } else {
+                    dsp.reset();
+                    chime = COMM_PTT_CHIME ? 0 : 24;
+                }
                 was_tx = true;
                 s_on_air = true;
             }
@@ -93,6 +122,10 @@ static void audio_task(void *) {
             dsp.process(raw, pcm, AUDIO_FRAME);
             voice_send(pcm, AUDIO_FRAME, false);
             s_level = rms01(pcm, AUDIO_FRAME);
+            if (s_rec && rec_n + AUDIO_FRAME <= s_rec_cap) {
+                for (int i = 0; i < AUDIO_FRAME; i++) s_rec[rec_n++] = ulaw_encode(pcm[i]);
+                if (s_level > rec_peak) rec_peak = s_level;
+            }
             continue;
         }
         if (was_tx) {
@@ -101,11 +134,28 @@ static void audio_task(void *) {
             voice_rx_enable(true);
             was_tx = false;
             s_on_air = false;
+            Serial.printf("YETI_EVT ptt=0 gravado=%.1fs pico=%.2f\n", rec_n / (float)AUDIO_RATE_HZ, (double)rec_peak);
+            if (YETI_PARROT && rec_n > AUDIO_RATE_HZ / 4 && rec_peak >= YETI_PARROT_MIN) {
+                play_pos = 0;
+                s_parrot = true;
+            }
         }
 
         if (alarm_siren_on()) {
             siren_block(pcm, AUDIO_FRAME);
             audio_write(pcm, AUDIO_FRAME);
+        } else if (play_pos >= 0) {
+            // Reamostra com interpolação linear: passo > 1 sobe o tom (voz de boneco).
+            for (int i = 0; i < AUDIO_FRAME; i++) {
+                size_t k = (size_t)play_pos;
+                if (k + 1 >= rec_n) { pcm[i] = 0; continue; }
+                float a = ulaw_decode(s_rec[k]), b = ulaw_decode(s_rec[k + 1]);
+                pcm[i] = (int16_t)(a + (b - a) * (play_pos - k));
+                play_pos += YETI_PARROT_PITCH;
+            }
+            s_level = rms01(pcm, AUDIO_FRAME);
+            audio_write(pcm, AUDIO_FRAME);
+            if ((size_t)play_pos + 1 >= rec_n) { play_pos = -1; s_parrot = false; s_level = 0; }
         } else if (voice_pop(pcm, AUDIO_FRAME)) {
             s_level = rms01(pcm, AUDIO_FRAME);
             audio_write(pcm, AUDIO_FRAME);
@@ -116,7 +166,12 @@ static void audio_task(void *) {
             } else {
                 sfx = SFX_NONE;
                 s_level = 0;
-                if (audio_mic_stereo()) listen_dir(raw, pcm);
+                if (YETI_PARROT && s_rec) {
+                    audio_read_mic(raw, AUDIO_FRAME);
+                    dsp.process(raw, pcm, AUDIO_FRAME);
+                    for (int i = 0; i < AUDIO_FRAME; i++) s_pre[s_pre_w++ % PRE_N] = ulaw_encode(pcm[i]);
+                    if (audio_mic_stereo()) sound_dir(pcm);
+                } else if (audio_mic_stereo()) listen_dir(raw, pcm);
                 else vTaskDelay(pdMS_TO_TICKS(5));
             }
         }
@@ -172,7 +227,7 @@ static void touch_tick(void) {
         held = true;
         taps = 0;
         if (!audio_mic_present())    face_toast("sem microfone");
-        else if (!voice_net_ready()) face_toast("sem WiFi");
+        else if (!voice_net_ready() && !(YETI_PARROT && s_rec)) face_toast("sem WiFi");
         else                         s_ptt = true;
     }
     if (!t && down) {
@@ -213,7 +268,7 @@ static void mood_tick(void) {
 
     Mood m = MOOD_IDLE;
     if (alarm_code() != ALARM_CLEAR)                 m = MOOD_ALARM;
-    else if (s_on_air)                               m = MOOD_TALK;
+    else if (s_on_air || s_parrot)                   m = MOOD_TALK;
     else if (voice_talker())                         m = MOOD_LISTEN;
     else if (v.shake_ms && now - v.shake_ms < 3000)  m = MOOD_DIZZY;
     else if (now < s_happy_until)                    m = MOOD_HAPPY;
@@ -326,6 +381,12 @@ void setup() {
     if (WiFi.isConnected()) voice_net_begin(s_node_id, alarm_on_remote);
 
     audio_init();
+    if (YETI_PARROT) {
+        s_rec_cap = YETI_PARROT_S * AUDIO_RATE_HZ;
+        s_rec = (uint8_t *)malloc(s_rec_cap);
+        if (!s_rec) s_rec_cap = 0;
+        ESP_LOGI(TAG, "papagaio: %s (%u s)", s_rec ? "ok" : "sem RAM", (unsigned)YETI_PARROT_S);
+    }
     s_sfx = SFX_BOOT;
 
     uint8_t ch; wifi_second_chan_t sc;
