@@ -95,6 +95,34 @@
 #define US_TEMP_I2C 0
 #endif
 #define US_TEMP_ANY (US_TEMP_PIN >= 0 || US_TEMP_I2C)
+// ── Nó a bateria (deep sleep) ────────────────────────────────────────────────
+// NODE_BATTERY=1: cada despertar mede, decide se transmite e volta a dormir; o
+// rádio só liga quando há algo a enviar. Estado entre ciclos fica na RTC.
+// Só vale para nó ultrassônico (num_sensors 1 ou 2); relay/ANI ignoram.
+#ifndef NODE_BATTERY
+#define NODE_BATTERY 0
+#endif
+#ifndef BAT_SLEEP_S
+#define BAT_SLEEP_S 600              // período de medição (10 min)
+#endif
+#ifndef BAT_HEARTBEAT_CYCLES
+#define BAT_HEARTBEAT_CYCLES 3       // sem mudança: reenvia a cada N ciclos (30 min)
+#endif
+#ifndef SENSOR_PWR_PIN
+#define SENSOR_PWR_PIN -1            // GPIO que liga a alimentação dos sensores (HIGH = ligado)
+#endif
+#ifndef SENSOR_PWR_SETTLE_MS
+#define SENSOR_PWR_SETTLE_MS 150     // HC-SR04/JSN estabilizam após energizar
+#endif
+#ifndef BAT_RX_WINDOW_MS
+#define BAT_RX_WINDOW_MS 40          // escuta CMD_CONFIG/RESTART após transmitir
+#endif
+#ifndef BAT_HELLO_WAIT_MS
+#define BAT_HELLO_WAIT_MS 200        // espera o ACK do HELLO para aprender o gateway
+#endif
+#ifndef BAT_WDT_S
+#define BAT_WDT_S 10                 // ciclo acordado travou → reinicia (vira 1º boot)
+#endif
 #include "rgb_led.h"
 #include <WebServer.h>
 #include <DNSServer.h>
@@ -801,6 +829,18 @@ static void ani_tick(void) {
 
 // ── Sensor loop ───────────────────────────────────────────────────────────────
 
+// Velocidade do som pela temperatura do ar: c = 331,3 + 0,606·T m/s.
+// Recalcula r.distance_cm a partir do tempo de eco; false = fora da faixa.
+static bool us_compensate(UltrasonicReading &r, float t, uint8_t sid) {
+    float c = 331.3f + 0.606f * t;
+    uint32_t cm = (uint32_t)lroundf((float)r.echo_us * c / 20000.0f);
+    if (cm < 2 || cm > HC_MAX_RANGE_CM) return false;
+    ESP_LOGD(TAG, "S%d eco=%luus T=%.1fC %u→%lu cm", sid, (unsigned long)r.echo_us,
+             t, r.distance_cm, (unsigned long)cm);
+    r.distance_cm = (uint16_t)cm;
+    return true;
+}
+
 static sensor_filter_t g_filters[2];
 static uint16_t        g_last_sent_cm[2];
 static uint32_t        g_last_measure_ms[2];
@@ -851,18 +891,12 @@ static void sensor_tick(uint8_t idx) {
     }
 
 #if US_TEMP_ANY
-    // Velocidade do som pela temperatura do ar: c = 331,3 + 0,606·T m/s.
     // Com sonda configurada a escala é sempre esta (sem leitura recente → US_TEMP_DEFAULT_C),
     // para o nó não alternar entre duas conversões.
     {
         float t = (g_air_temp_ms && now - g_air_temp_ms < US_TEMP_MAX_AGE_MS)
                   ? g_air_temp_c : US_TEMP_DEFAULT_C;
-        float c = 331.3f + 0.606f * t;
-        uint32_t cm = (uint32_t)lroundf((float)r.echo_us * c / 20000.0f);
-        if (cm < 2 || cm > HC_MAX_RANGE_CM) return;
-        ESP_LOGD(TAG, "S%d eco=%luus T=%.1fC %u→%lu cm", sid, (unsigned long)r.echo_us,
-                 t, r.distance_cm, (unsigned long)cm);
-        r.distance_cm = (uint16_t)cm;
+        if (!us_compensate(r, t, sid)) return;
     }
 #endif
 
@@ -906,17 +940,196 @@ static void heartbeat_tick(void) {
 #endif
 }
 
+// ── Ciclo a bateria (deep sleep) ──────────────────────────────────────────────
+#if NODE_BATTERY
+#include <esp_sleep.h>
+#include <esp_now.h>
+
+#if US_TEMP_PIN >= 0
+#warning "NODE_BATTERY ignora a DS18B20 (conversão de 750 ms por ciclo); use HTU21D/SHT3x na I2C"
+#endif
+
+#define BAT_RTC_MAGIC 0xA6DA0B47UL
+
+// Sobrevive ao deep sleep (RTC slow memory); zerado em power-on/reset.
+typedef struct {
+    uint32_t magic;
+    uint32_t wakes;
+    uint16_t seq;
+    uint16_t last_sent_cm[2];
+    uint8_t  cycles_since_tx[2];
+    uint8_t  gw_mac[6];
+    bool     gw_known;
+    uint8_t  gw_miss;            // ciclos seguidos transmitindo sem entrega unicast
+} bat_rtc_t;
+RTC_DATA_ATTR static bat_rtc_t s_bat;
+
+static void bat_sensors_power(bool on) {
+#if SENSOR_PWR_PIN >= 0
+    pinMode(SENSOR_PWR_PIN, OUTPUT);
+    digitalWrite(SENSOR_PWR_PIN, on ? HIGH : LOW);
+#else
+    (void)on;
+#endif
+}
+
+[[noreturn]] static void bat_sleep(bool radio_on) {
+    bat_sensors_power(false);
+    if (radio_on) {
+        esp_now_deinit();
+        esp_wifi_stop();
+    }
+    s_bat.seq = g_seq;
+    uint64_t period_us = (uint64_t)BAT_SLEEP_S * 1000000ULL;
+    uint64_t awake_us  = (uint64_t)millis() * 1000ULL;
+    uint64_t sleep_us  = (awake_us + 1000000ULL < period_us) ? period_us - awake_us : 1000000ULL;
+    ESP_LOGI(TAG, "BAT: acordado %lu ms, rádio %s, dormindo %lu s",
+             (unsigned long)millis(), radio_on ? "on" : "off", (unsigned long)(sleep_us / 1000000ULL));
+    Serial.flush();
+    esp_sleep_enable_timer_wakeup(sleep_us);
+    esp_deep_sleep_start();
+}
+
+// Um ciclo completo: mede com o rádio desligado, decide, transmite se preciso, dorme.
+[[noreturn]] static void battery_cycle(void) {
+    esp_task_wdt_config_t wdt = {};
+    wdt.timeout_ms    = BAT_WDT_S * 1000;
+    wdt.trigger_panic = true;
+    if (esp_task_wdt_reconfigure(&wdt) != ESP_OK) esp_task_wdt_init(&wdt);
+    esp_task_wdt_add(NULL);
+
+    bool first = esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER ||
+                 s_bat.magic != BAT_RTC_MAGIC;
+    if (first) {
+        memset(&s_bat, 0, sizeof(s_bat));
+        s_bat.magic           = BAT_RTC_MAGIC;
+        s_bat.last_sent_cm[0] = DISTANCE_ERROR;
+        s_bat.last_sent_cm[1] = DISTANCE_ERROR;
+        ESP_LOGI(TAG, "BAT: 1º boot, ciclo %ds, heartbeat a cada %d ciclos, sensores em G%d",
+                 BAT_SLEEP_S, BAT_HEARTBEAT_CYCLES, SENSOR_PWR_PIN);
+    }
+    s_bat.wakes++;
+    g_seq = s_bat.seq;
+    bool led_cfg = g_cfg.led_enabled;
+    g_cfg.led_enabled = led_cfg && first;   // cada piscada custa ~60 ms acordado
+
+    // ── 1. Medição, rádio desligado ──────────────────────────────────────────
+    bat_sensors_power(true);
+    uint32_t t_on = millis();
+
+    float t_air = US_TEMP_DEFAULT_C;
+    bool  t_ok  = false;
+#if US_TEMP_I2C
+    {   // lê a temperatura enquanto os sensores estabilizam
+        float hum;
+        air_i2c_init();
+        if (s_air_i2c == RELAY_I2C_HD21D)      t_ok = relay_i2c_read_hd21d(&t_air, &hum);
+        else if (s_air_i2c == RELAY_I2C_SHT3X) t_ok = relay_i2c_read_sht3x(&t_air, &hum);
+        if (!t_ok) t_air = US_TEMP_DEFAULT_C;
+    }
+#endif
+    uint32_t el = millis() - t_on;
+    if (el < SENSOR_PWR_SETTLE_MS) delay(SENSOR_PWR_SETTLE_MS - el);
+
+    uint16_t val[2] = {DISTANCE_ERROR, DISTANCE_ERROR};
+    bool shared_trig = g_cfg.num_sensors == 2 &&
+                       g_cfg.sensor[0].trig_pin == g_cfg.sensor[1].trig_pin;
+    for (uint8_t i = 0; i < 2; i++) {
+        if (!g_cfg.sensor[i].enabled) continue;
+        ultrasonic_init(g_cfg.sensor[i].trig_pin, g_cfg.sensor[i].echo_pin);
+        if (i == 1 && shared_trig) delay(60);   // eco do disparo anterior terminar
+        UltrasonicReading r = us_dist_cm(g_cfg.sensor[i].trig_pin,
+                                         g_cfg.sensor[i].echo_pin, 5, 0, HC_MAX_RANGE_CM);
+        if (!r.valid) continue;
+#if US_TEMP_ANY
+        if (!us_compensate(r, t_air, i + 1)) continue;
+#endif
+        val[i] = r.distance_cm;
+    }
+    bat_sensors_power(false);
+    esp_task_wdt_reset();
+
+    // ── 2. Decide: mudança ≥ limiar, erro novo ou heartbeat ──────────────────
+    bool want[2] = {false, false};
+    bool any = false;
+    for (uint8_t i = 0; i < 2; i++) {
+        if (!g_cfg.sensor[i].enabled) continue;
+        if (s_bat.cycles_since_tx[i] < 255) s_bat.cycles_since_tx[i]++;
+        bool hb       = s_bat.cycles_since_tx[i] >= BAT_HEARTBEAT_CYCLES;
+        uint16_t last = s_bat.last_sent_cm[i];
+        if (val[i] == DISTANCE_ERROR)
+            want[i] = first || hb || last != DISTANCE_ERROR;   // erro: avisa uma vez, depois só no heartbeat
+        else
+            want[i] = first || hb || last == DISTANCE_ERROR ||
+                      abs((int)val[i] - (int)last) >= (int)g_cfg.filter_threshold_cm;
+        any |= want[i];
+        Serial.printf("S%d %s%u cm (último %u) → %s\n", i + 1,
+                      val[i] == DISTANCE_ERROR ? "ERR " : "", val[i], last,
+                      want[i] ? "envia" : "não envia");
+    }
+    if (!any) bat_sleep(false);
+
+    // ── 3. Transmissão ────────────────────────────────────────────────────────
+    mesh_init();
+    espnow_init(g_cfg.espnow_channel, on_recv, nullptr);
+    if (s_bat.gw_known) espnow_set_gateway(s_bat.gw_mac);
+    if (first || !espnow_gateway_known()) {
+        send_hello();
+        uint32_t t0 = millis();
+        while (!espnow_gateway_known() && millis() - t0 < BAT_HELLO_WAIT_MS) delay(5);
+    }
+    for (uint8_t i = 0; i < 2; i++) {
+        if (!want[i]) continue;
+        send_packet(PKT_SENSOR, i + 1, val[i], 0);
+        s_bat.last_sent_cm[i]    = val[i];
+        s_bat.cycles_since_tx[i] = 0;
+    }
+#if US_TEMP_ANY
+    if (t_ok) send_ext(SENSOR_ID_T_EXT, true, temp_enc(t_air), 0);
+#endif
+
+    // Janela curta para CMD_CONFIG / CMD_RESTART do gateway
+    uint32_t t_rx = millis();
+    while (millis() - t_rx < BAT_RX_WINDOW_MS) delay(5);
+    if (g_config_save_pending) {
+        g_cfg.led_enabled = led_cfg;           // não gravar o LED desligado pelo ciclo
+        esp_err_t err = nvs_config_save(&g_cfg);
+        ESP_LOGI(TAG, "BAT: CMD_CONFIG salvo (err=%d), reiniciando", (int)err);
+        s_bat.magic = 0;
+        delay(50);
+        esp_restart();
+    }
+
+    // Gateway trocado/sumido: 3 ciclos sem entrega unicast → esquece e refaz o HELLO
+    if (g_ever_delivered) {
+        s_bat.gw_miss = 0;
+    } else if (++s_bat.gw_miss >= 3) {
+        espnow_set_gateway(nullptr);
+        s_bat.gw_miss = 0;
+    }
+    s_bat.gw_known = espnow_get_gateway(s_bat.gw_mac);
+    bat_sleep(true);
+}
+#endif // NODE_BATTERY
+
 // ── Setup ─────────────────────────────────────────────────────────────────────
 
 void setup(void) {
     Serial.begin(115200);
+#if NODE_BATTERY
+    // Acordar do deep sleep sem esperar a serial: 200 ms a cada ciclo pesam na pilha.
+    if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER) delay(200);
+#else
     delay(200);
+#endif
 
     // Get node_id from MAC — read directly from eFuse (works on clones where
     // WiFi.macAddress() returns 00:00:00:00:00:00 before WiFi is fully started)
     uint8_t mac[6];
     esp_efuse_mac_get_default(mac);
-    WiFi.mode(WIFI_STA);  // still needed for ESP-NOW
+#if !NODE_BATTERY
+    WiFi.mode(WIFI_STA);  // still needed for ESP-NOW (no nó a bateria, só se for transmitir)
+#endif
     Serial.printf("MAC: %02X:%02X:%02X:%02X:%02X:%02X\n",
                   mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
@@ -949,6 +1162,13 @@ void setup(void) {
                  DEFAULT_LED_PIN, RELAY_BTN_PIN);
         Serial.printf("LED disabled: pin conflict on GPIO%d\n", RELAY_BTN_PIN);
     }
+
+#if NODE_BATTERY
+    // Nó ultrassônico a bateria: um ciclo e deep sleep (não retorna).
+    if (g_cfg.num_sensors > 0 && g_cfg.sensor_type == SENSOR_TYPE_ULTRASONIC) {
+        battery_cycle();
+    }
+#endif
 
     // Init mesh
     mesh_init();

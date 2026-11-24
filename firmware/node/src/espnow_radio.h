@@ -16,6 +16,8 @@ esp_err_t espnow_send_to(const espnow_packet_t *pkt, const uint8_t *mac);
 // gateway devolve ao HELLO direto. Desconhecido → broadcast, como antes.
 void espnow_set_gateway(const uint8_t *mac);   // nullptr = esquecer
 bool espnow_gateway_known(void);
+// Copia o MAC do gateway (nó a bateria guarda na RTC entre ciclos de deep sleep).
+bool espnow_get_gateway(uint8_t *mac);
 // Unicast ao gateway; se a entrega falhar (ou gateway desconhecido) reenvia em
 // broadcast para relays/mesh. Retorna true só com entrega unicast confirmada.
 bool espnow_send_gw(const espnow_packet_t *pkt);

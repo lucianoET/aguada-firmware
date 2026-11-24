@@ -133,6 +133,12 @@ bool espnow_gateway_known(void) {
     return s_gw_known;
 }
 
+bool espnow_get_gateway(uint8_t *mac) {
+    if (!s_gw_known || !mac) return false;
+    memcpy(mac, s_gw_mac, 6);
+    return true;
+}
+
 bool espnow_send_gw(const espnow_packet_t *pkt) {
     if (s_gw_known) {
         xSemaphoreTake(s_gw_tx_sem, 0);   // descarta confirmação velha
