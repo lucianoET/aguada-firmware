@@ -4,36 +4,36 @@ Variante do [2U a pilha](MONTAGEM_NODE_RESERVATORIO_2U_BAT.md) com **1 célula 1
 (reaproveitada de bateria de notebook) e carregador **TP4056**.
 Firmware: env **`node_reservatorio_2U_liion`** (ESP-NOW canal 11, deep sleep de 10 min).
 
+![Ligações](node_reservatorio_2U_liion_ligacoes.svg)
+
+> Diagrama gerado por `wiring_src/node_reservatorio_liion.py ../node_reservatorio_2U_liion_ligacoes.svg`.
+> Placa vista por cima (componentes para cima, USB-C no topo). **Confira a serigrafia** da sua SuperMini.
+
 ## 1. Material
 
-| Qtd | Item | Observação |
-|----:|------|------------|
-| 1 | ESP32-C3 SuperMini | retirar o LED vermelho de alimentação |
-| 2 | HC-SR04 (bancada) ou JSN-SR04T/AJ-SR04M (campo) | |
-| 1 | Célula 18650 reaproveitada | **testada** (seção 4) |
-| 1 | Módulo TP4056 **com proteção** (DW01 + 8205, 6 terminais: B+ B− OUT+ OUT− IN+ IN−) | o de 4 terminais não protege a célula |
-| 1 | LDO 3,3 V RT9080-33 (ou HT7333 + 1000 µF) | entrada na célula, saída no 3V3 |
-| 1 | Boost 5 V pequeno (MT3608 ajustado em 5,0 V, ou FP6291) | alimenta só os sensores |
-| 1 | AO3401 (P-MOSFET) + 2N7002 (N-MOSFET) | liga a entrada do boost pelo G5 |
-| 2 | 100 kΩ | pull-up do gate do AO3401, pull-down do gate do 2N7002 |
-| 1 | 1 kΩ | G5 → gate do 2N7002 |
-| 2+2 | 1 kΩ + 2 kΩ | divisores dos ECHO (5 V regulado → ~3,3 V) |
-| 2 | 1 MΩ | divisor da célula (÷2) |
-| 1 | 100 nF | G1–GND |
-| 1 | 470 µF low-ESR + 100 nF | no 3V3, junto ao C3 |
-| 2 | 100 µF | VCC–GND junto a cada sensor |
+| Ref | Qtd | Item | Observação |
+|-----|----:|------|------------|
+| — | 1 | ESP32-C3 SuperMini | retirar o LED vermelho de alimentação |
+| S1, S2 | 2 | HC-SR04 (bancada) ou JSN-SR04T/AJ-SR04M (campo) | |
+| BT1 | 1 | Célula 18650 reaproveitada | **testada** (seção 4) |
+| U1 | 1 | Módulo TP4056 **com proteção** (DW01 + 8205, terminais B+ B− OUT+ OUT−) | o de 4 terminais não protege a célula |
+| U2 | 1 | LDO 3,3 V RT9080-33 (ou HT7333 + 1000 µF em C1) | entrada na célula, saída no 3V3 |
+| U3 | 1 | Boost MT3608 (ou FP6291) | **ajustar em 5,0 V antes de ligar os sensores** |
+| Q1 | 1 | AO3401 (P-MOSFET, SOT-23) | chave da entrada do boost |
+| Q2 | 1 | 2N7002 (N-MOSFET, SOT-23) | driver do gate de Q1 |
+| R1, R3 | 2 | 1 kΩ | série dos ECHO |
+| R2, R4 | 2 | 2 kΩ (ou 2× 1 kΩ) | ECHO ao GND |
+| R5, R6 | 2 | 1 MΩ | divisor da célula (÷2) |
+| R7 | 1 | 100 kΩ | gate de Q1 à célula (desligado por padrão) |
+| R8 | 1 | 1 kΩ | G5 → gate de Q2 |
+| R9 | 1 | 100 kΩ | gate de Q2 ao GND (desligado no deep sleep) |
+| C1 | 1 | 470 µF low-ESR | 3V3–GND junto ao C3 |
+| C2 | 1 | 100 nF | 3V3–GND junto ao C3 |
+| C3 | 1 | 100 nF | G1–GND |
+| C4, C5 | 2 | 100 µF | 5V SENS–GND junto a cada sensor |
+| C7 | 1 | 1 µF | entrada do U2 |
 
 ## 2. Ligações
-
-```
-18650 ── B+/B− do TP4056
-TP4056 OUT+ ─┬─ RT9080 IN → OUT ── 3V3 do C3        (nada no pino 5V da placa)
-             ├─ AO3401 S ; D ── IN do boost 5 V ── OUT 5 V ── VCC dos 2 sensores
-             │     gate: 100 kΩ ao S (desligado por padrão) e ao dreno do 2N7002
-             │     2N7002: S no GND, gate ← 1 kΩ ← G5, 100 kΩ gate→GND
-             └─ 1 MΩ ──┬── G1 ── 1 MΩ ── GND   (+100 nF G1–GND)
-TP4056 OUT− ── GND comum (C3, boost, sensores)
-```
 
 | C3 | Sinal |
 |----|-------|
