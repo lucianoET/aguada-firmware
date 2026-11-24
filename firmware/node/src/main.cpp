@@ -123,6 +123,15 @@
 #ifndef BAT_WDT_S
 #define BAT_WDT_S 10                 // ciclo acordado travou → reinicia (vira 1º boot)
 #endif
+// Corte por subtensão (Li-ion): abaixo de BAT_CUTOFF décimos de V o nó avisa uma vez
+// e passa a só checar a pilha a cada BAT_CUTOFF_SLEEP_S, sem sensor nem rádio.
+// Volta ao normal quando a pilha passa de BAT_CUTOFF + 0,2 V (recarregada). 0 = desativado.
+#ifndef BAT_CUTOFF
+#define BAT_CUTOFF 0
+#endif
+#ifndef BAT_CUTOFF_SLEEP_S
+#define BAT_CUTOFF_SLEEP_S 21600     // 6 h
+#endif
 #include "rgb_led.h"
 #include <WebServer.h>
 #include <DNSServer.h>
@@ -961,6 +970,7 @@ typedef struct {
     uint8_t  gw_mac[6];
     bool     gw_known;
     uint8_t  gw_miss;            // ciclos seguidos transmitindo sem entrega unicast
+    bool     cutoff;             // pilha abaixo de BAT_CUTOFF: nó em espera
 } bat_rtc_t;
 RTC_DATA_ATTR static bat_rtc_t s_bat;
 
@@ -973,14 +983,14 @@ static void bat_sensors_power(bool on) {
 #endif
 }
 
-[[noreturn]] static void bat_sleep(bool radio_on) {
+[[noreturn]] static void bat_sleep(bool radio_on, uint32_t period_s = BAT_SLEEP_S) {
     bat_sensors_power(false);
     if (radio_on) {
         esp_now_deinit();
         esp_wifi_stop();
     }
     s_bat.seq = g_seq;
-    uint64_t period_us = (uint64_t)BAT_SLEEP_S * 1000000ULL;
+    uint64_t period_us = (uint64_t)period_s * 1000000ULL;
     uint64_t awake_us  = (uint64_t)millis() * 1000ULL;
     uint64_t sleep_us  = (awake_us + 1000000ULL < period_us) ? period_us - awake_us : 1000000ULL;
     ESP_LOGI(TAG, "BAT: acordado %lu ms, rádio %s, dormindo %lu s",
@@ -1012,6 +1022,26 @@ static void bat_sensors_power(bool on) {
     g_seq = s_bat.seq;
     bool led_cfg = g_cfg.led_enabled;
     g_cfg.led_enabled = led_cfg && first;   // cada piscada custa ~60 ms acordado
+
+    // ── 0. Pilha esgotada: avisa uma vez e fica em espera até recarregar ─────
+    bool cutoff_alert = false;
+#if BAT_CUTOFF > 0
+    {
+        int8_t vb = read_vbat();            // em repouso, antes de ligar sensores/rádio
+        if (vb != -1) {
+            if (s_bat.cutoff && vb >= BAT_CUTOFF + 2) {
+                s_bat.cutoff = false;
+                ESP_LOGI(TAG, "BAT: pilha recarregada (%d,%d V), retomando", vb / 10, vb % 10);
+            }
+            if (s_bat.cutoff) bat_sleep(false, BAT_CUTOFF_SLEEP_S);
+            if (vb < BAT_CUTOFF) {
+                s_bat.cutoff = true;
+                cutoff_alert = true;        // último envio, com FLAG_LOW_BATTERY
+                ESP_LOGW(TAG, "BAT: pilha em %d,%d V < corte, entrando em espera", vb / 10, vb % 10);
+            }
+        }
+    }
+#endif
 
     // ── 1. Medição, rádio desligado ──────────────────────────────────────────
     bat_sensors_power(true);
@@ -1055,7 +1085,7 @@ static void bat_sensors_power(bool on) {
     for (uint8_t i = 0; i < 2; i++) {
         if (!g_cfg.sensor[i].enabled) continue;
         if (s_bat.cycles_since_tx[i] < 255) s_bat.cycles_since_tx[i]++;
-        bool hb       = s_bat.cycles_since_tx[i] >= BAT_HEARTBEAT_CYCLES;
+        bool hb       = s_bat.cycles_since_tx[i] >= BAT_HEARTBEAT_CYCLES || cutoff_alert;
         uint16_t last = s_bat.last_sent_cm[i];
         if (val[i] == DISTANCE_ERROR)
             want[i] = first || hb || last != DISTANCE_ERROR;   // erro: avisa uma vez, depois só no heartbeat
@@ -1108,7 +1138,7 @@ static void bat_sensors_power(bool on) {
         s_bat.gw_miss = 0;
     }
     s_bat.gw_known = espnow_get_gateway(s_bat.gw_mac);
-    bat_sleep(true);
+    bat_sleep(true, cutoff_alert ? BAT_CUTOFF_SLEEP_S : BAT_SLEEP_S);
 }
 #endif // NODE_BATTERY
 
