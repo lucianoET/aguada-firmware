@@ -56,18 +56,21 @@
 <text x="34" y="245" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">entrada de alimentação · C1 470µF + C2 100nF</text>
 <path d="M528,278 L440,278" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="24" y="258" width="416" height="40" rx="6" fill="#fff" stroke="#1a9a52" stroke-width="2"/>
-<text x="34" y="275" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">ECHO1 ← nó do divisor R1/R2</text>
-<text x="34" y="291" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">NUNCA ligar o ECHO de 5 V direto</text>
-<path d="M528,324 L440,324" fill="none" stroke="#1f6fd1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="24" y="304" width="416" height="40" rx="6" fill="#fff" stroke="#1f6fd1" stroke-width="2"/>
-<text x="34" y="321" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">TRIG → TRIG dos 2 sensores</text>
-<text x="34" y="337" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">um fio para os dois (disparam juntos)</text>
-<text x="521" y="375" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="end">livre (strapping)</text>
-<path d="M528,416 L440,416" fill="none" stroke="#9a5b2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="24" y="396" width="416" height="40" rx="6" fill="#fff" stroke="#9a5b2e" stroke-width="2"/>
-<text x="34" y="413" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">VBAT ← nó do divisor R5/R6 (÷2)</text>
-<text x="34" y="429" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">leitura da célula · C3 100nF ao GND</text>
-<text x="521" y="467" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="end">livre</text>
+<text x="34" y="275" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">ECHO2 ← nó do divisor R3/R4</text>
+<text x="34" y="291" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">2º sensor · NUNCA o ECHO de 5 V direto</text>
+<path d="M528,324 L440,324" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="304" width="416" height="40" rx="6" fill="#fff" stroke="#1a9a52" stroke-width="2"/>
+<text x="34" y="321" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">ECHO1 ← nó do divisor R1/R2</text>
+<text x="34" y="337" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">NUNCA ligar o ECHO de 5 V direto</text>
+<text x="521" y="375" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="end">livre (strapping, não ligar)</text>
+<path d="M528,416 L440,416" fill="none" stroke="#1f6fd1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="396" width="416" height="40" rx="6" fill="#fff" stroke="#1f6fd1" stroke-width="2"/>
+<text x="34" y="413" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">TRIG → TRIG dos 2 sensores</text>
+<text x="34" y="429" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">um fio para os dois (disparam juntos)</text>
+<path d="M528,462 L440,462" fill="none" stroke="#9a5b2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="442" width="416" height="40" rx="6" fill="#fff" stroke="#9a5b2e" stroke-width="2"/>
+<text x="34" y="459" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">VBAT ← nó do divisor R5/R6 (÷2)</text>
+<text x="34" y="475" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">leitura da célula · C3 100nF ao GND</text>
 <path d="M712,140 L800,140" fill="none" stroke="#7a4fc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="800" y="120" width="416" height="40" rx="6" fill="#fff" stroke="#7a4fc9" stroke-width="2"/>
 <text x="810" y="137" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G5 → liga sensores (R8 1k → gate Q2)</text>
@@ -83,10 +86,7 @@
 <text x="719" y="283" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">LED azul — só pisca no 1º boot</text>
 <text x="719" y="329" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">BOOT — segurar + reset para gravar</text>
 <text x="719" y="375" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">livre (DS18B20 não usada a pilha)</text>
-<path d="M712,416 L800,416" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<rect x="800" y="396" width="416" height="40" rx="6" fill="#fff" stroke="#1a9a52" stroke-width="2"/>
-<text x="810" y="413" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">ECHO2 ← nó do divisor R3/R4</text>
-<text x="810" y="429" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">2º sensor · NUNCA o ECHO de 5 V direto</text>
+<text x="719" y="421" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">livre</text>
 <text x="719" y="467" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">livre</text>
 <rect x="24" y="540" width="1192" height="360" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>
 <text x="38" y="564" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Alimentação — célula → TP4056 → LDO (C3) e boost 5 V chaveado (sensores)</text>
@@ -226,7 +226,7 @@
 <text x="113" y="1035.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="start">R1 1k</text>
 <circle cx="100" cy="1065" r="4.5" fill="#1a9a52"/>
 <path d="M100,1065 L240,1065" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="248" y="1070" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G4</text>
+<text x="248" y="1070" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G3</text>
 <path d="M100,1065 L100,1084.0" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M100,1116.0 L100,1135" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="93" y="1084.0" width="14" height="32" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
@@ -236,10 +236,10 @@
 <path d="M97,1145 L103,1145" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="160" y="1102" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">5 V × 2/3 = 3,3 V</text>
 <text x="160" y="1117" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">2k = 2× 1k em série</text>
-<text x="40" y="1175" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#1a9a52" text-anchor="start">2º sensor: R3 1k + R4 2k → G20</text>
+<text x="40" y="1175" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#1a9a52" text-anchor="start">2º sensor: R3 1k + R4 2k → G4</text>
 <text x="40" y="1195" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">5 V regulado pelo boost: 1k/2k serve</text>
 <rect x="330" y="920" width="290" height="300" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>
-<text x="344" y="944" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Leitura da célula (G1)</text>
+<text x="344" y="944" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Leitura da célula (G0)</text>
 <text x="410" y="972" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#b5338a" text-anchor="middle">VBAT</text>
 <path d="M410,980 L410,995" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M410,995 L410,1014.0" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -248,7 +248,7 @@
 <text x="423" y="1035.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="start">R5 1M</text>
 <circle cx="410" cy="1065" r="4.5" fill="#9a5b2e"/>
 <path d="M410,1065 L560,1065" fill="none" stroke="#9a5b2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="568" y="1070" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G1</text>
+<text x="568" y="1070" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G0</text>
 <path d="M410,1065 L410,1084.0" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M410,1116.0 L410,1135" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="403" y="1084.0" width="14" height="32" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
@@ -281,12 +281,12 @@
 <text x="785" y="1000" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="12" font-weight="700" fill="#d6332a" text-anchor="start">VCC</text>
 <text x="785" y="1013" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">← 5V SENS (U3)</text>
 <text x="785" y="1026" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="12" font-weight="700" fill="#1f6fd1" text-anchor="start">TRIG</text>
-<text x="785" y="1039" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">← G3 (comum)</text>
+<text x="785" y="1039" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">← G1 (comum)</text>
 <text x="785" y="1052" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="12" font-weight="700" fill="#1a9a52" text-anchor="start">ECHO</text>
-<text x="785" y="1065" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">→ R1/R2 → G4</text>
+<text x="785" y="1065" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">→ R1/R2 → G3</text>
 <text x="785" y="1078" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="12" font-weight="700" fill="#1c1f23" text-anchor="start">GND</text>
 <text x="785" y="1091" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">← GND</text>
-<text x="652" y="1155" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#1a9a52" text-anchor="start">S2: ECHO → R3/R4 → G20</text>
+<text x="652" y="1155" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#1a9a52" text-anchor="start">S2: ECHO → R3/R4 → G4</text>
 <text x="652" y="1172" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">C4/C5 100µF junto a cada sensor</text>
 <text x="652" y="1189" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">TRIG direto (3,3 V dispara o sensor)</text>
 <rect x="932" y="920" width="284" height="300" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>

@@ -29,7 +29,7 @@ Firmware: env **`node_reservatorio_2U_liion`** (ESP-NOW canal 11, deep sleep de 
 | R9 | 1 | 100 kΩ | gate de Q2 ao GND (desligado no deep sleep) |
 | C1 | 1 | 470 µF low-ESR | 3V3–GND junto ao C3 |
 | C2 | 1 | 100 nF | 3V3–GND junto ao C3 |
-| C3 | 1 | 100 nF | G1–GND |
+| C3 | 1 | 100 nF | G0–GND |
 | C4, C5 | 2 | 100 µF | 5V SENS–GND junto a cada sensor |
 | C7 | 1 | 1 µF | entrada do U2 |
 
@@ -37,12 +37,16 @@ Firmware: env **`node_reservatorio_2U_liion`** (ESP-NOW canal 11, deep sleep de 
 
 | C3 | Sinal |
 |----|-------|
-| G3 | TRIG compartilhado (direto) |
-| G4 | ECHO1 (1k série / 2k ao GND) |
-| G20 | ECHO2 (1k / 2k) |
-| G5 | liga o boost dos sensores (HIGH) |
-| G1 | tensão da célula (÷2) |
+| G0 | tensão da célula (R5/R6 ÷2 + C3) |
+| G1 | TRIG compartilhado (direto) |
+| G3 | ECHO1 (R1 1k série / R2 2k ao GND) |
+| G4 | ECHO2 (R3 1k / R4 2k) |
+| G5 | liga o boost dos sensores (HIGH, via R8 → Q2) |
 | G6/G7 | HTU21D ou SHT3x (opcional) |
+| G2 | **não ligar** (strapping: precisa ficar livre no boot) |
+
+Os sinais dos sensores ficam todos no mesmo lado da placa (G0–G4). A pinagem difere do
+2U a 5 V (TRIG G3, ECHO G4/G20, monitor G1): o firmware desta variante já está ajustado.
 
 **Por que um boost:** a célula vai de 4,2 V a ~3,3 V e o HC-SR04 precisa de ~4,5–5 V.
 Com o boost os sensores recebem 5 V estáveis a carga inteira. O boost fica com a entrada

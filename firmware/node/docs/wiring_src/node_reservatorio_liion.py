@@ -114,9 +114,10 @@ for name, y in zip(right, ys):
 tags_l = {
     "GND": ("gnd", "GND ← OUT− do TP4056 (GND comum)", "U2, U3, Q2, sensores, R2 R4 R6 R9, C1–C5"),
     "3V3": ("v33", "3V3 ← saída do LDO U2 (RT9080-33)", "entrada de alimentação · C1 470µF + C2 100nF"),
-    "G4":  ("echo", "ECHO1 ← nó do divisor R1/R2", "NUNCA ligar o ECHO de 5 V direto"),
-    "G3":  ("trig", "TRIG → TRIG dos 2 sensores", "um fio para os dois (disparam juntos)"),
-    "G1":  ("mon", "VBAT ← nó do divisor R5/R6 (÷2)", "leitura da célula · C3 100nF ao GND"),
+    "G4":  ("echo", "ECHO2 ← nó do divisor R3/R4", "2º sensor · NUNCA o ECHO de 5 V direto"),
+    "G3":  ("echo", "ECHO1 ← nó do divisor R1/R2", "NUNCA ligar o ECHO de 5 V direto"),
+    "G1":  ("trig", "TRIG → TRIG dos 2 sensores", "um fio para os dois (disparam juntos)"),
+    "G0":  ("mon", "VBAT ← nó do divisor R5/R6 (÷2)", "leitura da célula · C3 100nF ao GND"),
 }
 for name, y in zip(left, ys):
     if name in tags_l:
@@ -128,16 +129,15 @@ for name, y in zip(left, ys):
         t(34, y - 3, "5V — NÃO LIGAR NADA", 13, C["warn"], weight=700)
         t(34, y + 13, "o LDO da placa e o LED gastariam mais que o nó em deep sleep", 11, C["warn"])
     else:
-        t(bx - 14, y + 5, "livre (strapping)" if name == "G2" else "livre", 11, C["off"], "end")
+        t(bx - 14, y + 5, "livre (strapping, não ligar)", 11, C["off"], "end")
 
 tags_r = {
     "G5":  ("ctl", "G5 → liga sensores (R8 1k → gate Q2)", "HIGH só durante a medição (~0,5 s)"),
     "G6":  ("i2c", "G6 ↔ SDA HTU21D/SHT3x (opcional)", "compensação de temperatura do som"),
     "G7":  ("i2c", "G7 → SCL HTU21D/SHT3x (opcional)", "sensor no 3V3; pull-ups no módulo"),
-    "G20": ("echo", "ECHO2 ← nó do divisor R3/R4", "2º sensor · NUNCA o ECHO de 5 V direto"),
 }
 notes_r = {"G8": "LED azul — só pisca no 1º boot", "G9": "BOOT — segurar + reset para gravar",
-           "G10": "livre (DS18B20 não usada a pilha)", "G21": "livre"}
+           "G10": "livre (DS18B20 não usada a pilha)", "G20": "livre", "G21": "livre"}
 for name, y in zip(right, ys):
     if name in tags_r:
         key, a, b = tags_r[name]
@@ -236,21 +236,21 @@ t(x, top + 52, "ECHO do sensor (5 V)", 12, C["echo"], "middle", 700)
 line([(x, top + 60), (x, top + 75)], C["echo"])
 res_v(x, top + 75, top + 145, "R1 1k", C["echo"])
 dot(x, top + 145, C["echo"]); line([(x, top + 145), (240, top + 145)], C["echo"])
-t(248, top + 150, "G4", 13, weight=700, mono=True)
+t(248, top + 150, "G3", 13, weight=700, mono=True)
 res_v(x, top + 145, top + 215, "R2 2k", C["gnd"])
 gnd(x, top + 215)
 t(160, top + 182, "5 V × 2/3 = 3,3 V", 11, C["muted"])
 t(160, top + 197, "2k = 2× 1k em série", 11, C["muted"])
-t(40, top + 255, "2º sensor: R3 1k + R4 2k → G20", 12, C["echo"], weight=700)
+t(40, top + 255, "2º sensor: R3 1k + R4 2k → G4", 12, C["echo"], weight=700)
 t(40, top + 275, "5 V regulado pelo boost: 1k/2k serve", 11, C["muted"])
 # VBAT
-panel(330, top, 290, ph, "Leitura da célula (G1)")
+panel(330, top, 290, ph, "Leitura da célula (G0)")
 x = 410
 t(x, top + 52, "VBAT", 12, C["vbat"], "middle", 700)
 line([(x, top + 60), (x, top + 75)], C["vbat"])
 res_v(x, top + 75, top + 145, "R5 1M", C["vbat"])
 dot(x, top + 145, C["mon"]); line([(x, top + 145), (560, top + 145)], C["mon"])
-t(568, top + 150, "G1", 13, weight=700, mono=True)
+t(568, top + 150, "G0", 13, weight=700, mono=True)
 res_v(x, top + 145, top + 215, "R6 1M", C["gnd"])
 gnd(x, top + 215)
 dot(510, top + 145, C["mon"]); cap_v(510, top + 145, top + 215, "C3 100nF", C["mon"])
@@ -265,15 +265,15 @@ for i, c in enumerate([(sx + 30, sy + 22), (sx + 80, sy + 22)]):
     o.append(f'<circle cx="{c[0]}" cy="{c[1] + 10}" r="16" fill="#c9d3da" stroke="#7d8a93" stroke-width="2"/>')
 t(sx + 55, sy + 75, "HC-SR04", 12, "#fff", "middle", 700)
 t(sx + 55, sy + 90, "JSN / AJ-SR04M", 10, "#cfe0ee", "middle")
-rows = [("VCC", "← 5V SENS (U3)", C["v5"]), ("TRIG", "← G3 (comum)", C["trig"]),
-        ("ECHO", "→ R1/R2 → G4", C["echo"]), ("GND", "← GND", C["gnd"])]
+rows = [("VCC", "← 5V SENS (U3)", C["v5"]), ("TRIG", "← G1 (comum)", C["trig"]),
+        ("ECHO", "→ R1/R2 → G3", C["echo"]), ("GND", "← GND", C["gnd"])]
 for i, (p, d, col) in enumerate(rows):
     o.append(f'<circle cx="{sx + 20 + i * 24}" cy="{sy + 142}" r="3" fill="#e8c46a"/>')
 for i, (p, d, col) in enumerate(rows):
     yy = sy + 30 + i * 26
     t(sx + 125, yy, p, 12, col, weight=700, mono=True)
     t(sx + 125, yy + 13, d, 11, C["muted"])
-t(652, top + 235, "S2: ECHO → R3/R4 → G20", 11, C["echo"], weight=700)
+t(652, top + 235, "S2: ECHO → R3/R4 → G4", 11, C["echo"], weight=700)
 t(652, top + 252, "C4/C5 100µF junto a cada sensor", 11, C["muted"])
 t(652, top + 269, "TRIG direto (3,3 V dispara o sensor)", 11, C["muted"])
 # avisos
