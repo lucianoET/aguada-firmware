@@ -65,6 +65,26 @@ reservoirs:
       lat: -22.83902
       lng: -43.1080597
 
+  # CIE3/CIE4: node 2U a bateria Li-ion (env node_reservatorio_2U_liion), MAC E8:3D:C1:81:4A:48.
+  # Dimensões e coordenadas provisórias (copiadas do CIE1/CIE2) — conferir em campo.
+  "0X4A48":
+    - sensor_id: 1
+      alias: CIE3
+      name: Cisterna IE-3
+      level_max_cm: 240
+      volume_max_L: 245000
+      sensor_offset_cm: 10
+      lat: -22.83904
+      lng: -43.1080797
+    - sensor_id: 2
+      alias: CIE4
+      name: Cisterna IE-4
+      level_max_cm: 240
+      volume_max_L: 245000
+      sensor_offset_cm: 10
+      lat: -22.83906
+      lng: -43.1080997
+
   "0X3456":
     - sensor_id: 1
       alias: CBIF1
