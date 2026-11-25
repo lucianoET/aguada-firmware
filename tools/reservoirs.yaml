@@ -47,6 +47,8 @@ reservoirs:
       lat: -22.8384876
       lng: -43.1083877
 
+  # CIE1/CIE2: node 0x9EAC (antigo) e node 2U a bateria Li-ion 0x4A48
+  # (env node_reservatorio_2U_liion, MAC E8:3D:C1:81:4A:48) — mesmo par de cisternas.
   "0X9EAC":
     - sensor_id: 1
       alias: CIE1
@@ -56,6 +58,7 @@ reservoirs:
       sensor_offset_cm: 10
       lat: -22.838998
       lng: -43.1080397
+      also: ["0X4A48"]
     - sensor_id: 2
       alias: CIE2
       name: Cisterna IE-2
@@ -64,26 +67,7 @@ reservoirs:
       sensor_offset_cm: 10
       lat: -22.83902
       lng: -43.1080597
-
-  # CIE3/CIE4: node 2U a bateria Li-ion (env node_reservatorio_2U_liion), MAC E8:3D:C1:81:4A:48.
-  # Dimensões e coordenadas provisórias (copiadas do CIE1/CIE2) — conferir em campo.
-  "0X4A48":
-    - sensor_id: 1
-      alias: CIE3
-      name: Cisterna IE-3
-      level_max_cm: 240
-      volume_max_L: 245000
-      sensor_offset_cm: 10
-      lat: -22.83904
-      lng: -43.1080797
-    - sensor_id: 2
-      alias: CIE4
-      name: Cisterna IE-4
-      level_max_cm: 240
-      volume_max_L: 245000
-      sensor_offset_cm: 10
-      lat: -22.83906
-      lng: -43.1080997
+      also: ["0X4A48"]
 
   "0X3456":
     - sensor_id: 1
