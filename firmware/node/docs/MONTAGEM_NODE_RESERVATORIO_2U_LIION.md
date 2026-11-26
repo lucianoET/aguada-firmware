@@ -19,29 +19,38 @@ Firmware: env **`node_reservatorio_2U_liion`** (ESP-NOW canal 11, deep sleep de 
 | U1 | 1 | Módulo TP4056 **com proteção** (DW01 + 8205, terminais B+ B− OUT+ OUT−) | o de 4 terminais não protege a célula |
 | U2 | 1 | LDO 3,3 V RT9080-33 (ou HT7333 + 1000 µF em C1) | entrada na célula, saída no 3V3 |
 | U3 | 1 | Boost MT3608 (ou FP6291) | **ajustar em 5,0 V antes de ligar os sensores** |
-| Q1 | 1 | AO3401 (P-MOSFET, SOT-23) | chave da entrada do boost |
-| Q2 | 1 | 2N7002 (N-MOSFET, SOT-23) | driver do gate de Q1 |
+| Q1 | 1 | BC548 (NPN, TO-92) | chave no GND do boost e dos sensores (GND_SW) |
 | R1, R3 | 2 | 1 kΩ | série dos ECHO |
-| R2, R4 | 2 | 2 kΩ (ou 2× 1 kΩ) | ECHO ao GND |
+| R2, R4 | 2 | 1,8 kΩ | ECHO ao **GND_SW** |
 | R5, R6 | 2 | 1 MΩ | divisor da célula (÷2) |
-| R7 | 1 | 100 kΩ | gate de Q1 à célula (desligado por padrão) |
-| R8 | 1 | 1 kΩ | G5 → gate de Q2 |
-| R9 | 1 | 100 kΩ | gate de Q2 ao GND (desligado no deep sleep) |
+| R8 | 1 | 680 Ω (1 kΩ serve) | G5 → base de Q1 |
+| R9 | 1 | 100 kΩ | base de Q1 ao GND (desligado no deep sleep) |
 | C1 | 1 | 470 µF low-ESR | 3V3–GND junto ao C3 |
 | C2 | 1 | 100 nF | 3V3–GND junto ao C3 |
 | C3 | 1 | 100 nF | G0–GND |
-| C4, C5 | 2 | 100 µF | 5V SENS–GND junto a cada sensor |
+| C4, C5 | 2 | 100 µF | 5V SENS–GND_SW junto a cada sensor |
 | C7 | 1 | 1 µF | entrada do U2 |
 
 ## 2. Ligações
+
+```
+18650 ── B+/B− do TP4056
+TP4056 OUT+ ─┬─ RT9080 IN → OUT ── 3V3 do C3        (nada no pino 5V da placa)
+             ├─ IN+ do boost ── OUT+ 5 V ── VCC dos 2 sensores
+             └─ 1 MΩ ──┬── G0 ── 1 MΩ ── GND   (+100 nF G0–GND)
+TP4056 OUT− ── GND do sistema (C3, LDO, emissor de Q1)
+
+GND_SW = IN−/OUT− do boost + GND dos 2 sensores + base de R2/R4 + C4/C5
+GND_SW ── coletor do BC548 ;  emissor ── GND ;  base ← 680 Ω ← G5 ;  100 kΩ base→GND
+```
 
 | C3 | Sinal |
 |----|-------|
 | G0 | tensão da célula (R5/R6 ÷2 + C3) |
 | G1 | TRIG compartilhado (direto) |
-| G3 | ECHO1 (R1 1k série / R2 2k ao GND) |
-| G4 | ECHO2 (R3 1k / R4 2k) |
-| G5 | liga o boost dos sensores (HIGH, via R8 → Q2) |
+| G3 | ECHO1 (R1 1k série / R2 1k8 ao GND_SW) |
+| G4 | ECHO2 (R3 1k / R4 1k8 ao GND_SW) |
+| G5 | liga boost e sensores (HIGH, via R8 → base de Q1) |
 | G6/G7 | HTU21D ou SHT3x (opcional) |
 | G2 | **não ligar** (strapping: precisa ficar livre no boot) |
 
@@ -49,11 +58,19 @@ Os sinais dos sensores ficam todos no mesmo lado da placa (G0–G4). A pinagem d
 2U a 5 V (TRIG G3, ECHO G4/G20, monitor G1): o firmware desta variante já está ajustado.
 
 **Por que um boost:** a célula vai de 4,2 V a ~3,3 V e o HC-SR04 precisa de ~4,5–5 V.
-Com o boost os sensores recebem 5 V estáveis a carga inteira. O boost fica com a entrada
-cortada pelo AO3401 fora da medição, porque sozinho ele consome 0,1–1 mA parado.
+Com o boost os sensores recebem 5 V estáveis a carga inteira.
 
-**Por que o 2N7002:** com a célula a 4,2 V, o G5 em 3,3 V não desliga o AO3401 por
-completo. O 2N7002 leva o gate até a tensão da célula.
+**Por que a chave fica no GND:** o BC548 é NPN e só chaveia o lado do GND. Ele corta o
+GND do boost **e** dos sensores juntos (GND_SW). Se cortasse só o do boost, a célula
+continuaria alimentando os sensores pelo indutor e o diodo do MT3608 (~3,5 V).
+
+**Regras do GND_SW:**
+- GND dos sensores, base de R2/R4 e C4/C5 vão no GND_SW, **nunca** no GND do sistema.
+- O firmware deixa TRIG e ECHO em alta impedância antes de abrir a chave; sem isso o
+  sensor desligado acha um terra pelo pino TRIG e continua consumindo.
+- Com a chave fechada o GND_SW fica ~0,2 V acima do GND; por isso o divisor do ECHO é
+  1k/1k8 (5 V → 3,2 V + 0,2 V = 3,4 V no GPIO, dentro do limite do C3).
+- Corrente na chave ~50 mA (boost + 2 sensores), dentro dos 100 mA do BC548.
 
 ## 3. Firmware
 

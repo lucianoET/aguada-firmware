@@ -5,7 +5,7 @@ import sys
 
 W, H = 1240, 1240
 C = dict(vbat="#b5338a", v5="#d6332a", gnd="#1c1f23", v33="#e0661a", trig="#1f6fd1",
-         echo="#1a9a52", mon="#9a5b2e", ctl="#7a4fc9", i2c="#0d8c8c", off="#a3ada8",
+         echo="#1a9a52", mon="#9a5b2e", ctl="#7a4fc9", gsw="#6b7a86", i2c="#0d8c8c", off="#a3ada8",
          ink="#14201b", muted="#5a6b64", board="#1d3b5c", panel="#f3f6f4", warn="#b42318")
 o = []
 
@@ -112,7 +112,7 @@ for name, y in zip(right, ys):
     t(bx + bw - 14, y + 5, name, 13, "#fff", "end", 700, True)
 
 tags_l = {
-    "GND": ("gnd", "GND ← OUT− do TP4056 (GND comum)", "U2, U3, Q2, sensores, R2 R4 R6 R9, C1–C5"),
+    "GND": ("gnd", "GND ← OUT− do TP4056 (GND comum)", "U2, emissor de Q1, R6, R9, C1–C3 · sensores NÃO (GND_SW)"),
     "3V3": ("v33", "3V3 ← saída do LDO U2 (RT9080-33)", "entrada de alimentação · C1 470µF + C2 100nF"),
     "G4":  ("echo", "ECHO2 ← nó do divisor R3/R4", "2º sensor · NUNCA o ECHO de 5 V direto"),
     "G3":  ("echo", "ECHO1 ← nó do divisor R1/R2", "NUNCA ligar o ECHO de 5 V direto"),
@@ -132,7 +132,7 @@ for name, y in zip(left, ys):
         t(bx - 14, y + 5, "livre (strapping, não ligar)", 11, C["off"], "end")
 
 tags_r = {
-    "G5":  ("ctl", "G5 → liga sensores (R8 1k → gate Q2)", "HIGH só durante a medição (~0,5 s)"),
+    "G5":  ("ctl", "G5 → liga sensores (R8 680Ω → base Q1)", "HIGH só na medição · TRIG/ECHO em alta-Z no sono"),
     "G6":  ("i2c", "G6 ↔ SDA HTU21D/SHT3x (opcional)", "compensação de temperatura do som"),
     "G7":  ("i2c", "G7 → SCL HTU21D/SHT3x (opcional)", "sensor no 3V3; pull-ups no módulo"),
 }
@@ -148,7 +148,7 @@ for name, y in zip(right, ys):
 
 # ── 2. alimentação ────────────────────────────────────────────────────────────
 py = 540
-panel(24, py, 1192, 360, "Alimentação — célula → TP4056 → LDO (C3) e boost 5 V chaveado (sensores)")
+panel(24, py, 1192, 360, "Alimentação — célula → TP4056 → LDO (C3) · boost 5 V e sensores com GND chaveado (BC548)")
 yr = py + 80            # trilho VBAT
 yg = py + 320           # trilho GND
 # célula
@@ -187,44 +187,41 @@ t(600, yr + 92, "OUT 3,3 V", 11, C["v33"], weight=700)
 dot(620, yr + 100, C["v33"]); cap_v(620, yr + 100, yg, "C1 470µF", C["v33"], True, left=True)
 t(688, yr + 105, "→ 3V3 do C3", 12, C["v33"], weight=700)
 dot(420, yr, C["vbat"]); cap_v(420, yr, yg, "C7 1µF", C["vbat"])
-# chave dos sensores: Q1 (P) + Q2 (N)
-qx = 860
-dot(qx, yr, C["vbat"])
-line([(qx, yr), (qx, yr + 40)], C["vbat"])
-box(qx - 30, yr + 40, 60, 60, "Q1", "AO3401 P")
-pin(qx, yr + 40, "S", "start", 6, -4)
-pin(qx - 30, yr + 70, "G", "end", 6, -6)
-pin(qx, yr + 100, "D", "start", 6, 14)
-gx = 790
-dot(gx, yr, C["vbat"])
-res_v(gx, yr, yr + 70, "R7 100k", C["vbat"], -1)
-dot(gx, yr + 70, C["ctl"]); line([(gx, yr + 70), (qx - 30, yr + 70)], C["ctl"])
-line([(gx, yr + 70), (gx, yr + 150)], C["ctl"])
-box(gx - 30, yr + 150, 60, 60, "Q2", "2N7002 N")
-pin(gx, yr + 150, "D", "start", 6, -4)
-pin(gx - 30, yr + 180, "G", "end", 6, -6)
-pin(gx, yr + 210, "S", "start", 6, 14)
-line([(gx, yr + 210), (gx, yg)], C["gnd"]); dot(gx, yg, C["gnd"])
-res_h(670, gx - 30, yr + 180, "R8 1k", C["ctl"])
-t(662, yr + 185, "G5", 13, weight=700, mono=True, anchor="end")
-dot(730, yr + 180, C["ctl"]); res_v(730, yr + 180, yg, "R9 100k", C["ctl"], -1)
-dot(730, yg, C["gnd"])
-# boost
-line([(qx, yr + 100), (qx, yr + 130), (940, yr + 130)], C["vbat"])
-t(932, yr + 148, "VBAT chaveada", 10, C["vbat"], "end", 700)
-box(940, yr + 100, 120, 80, "U3  MT3608", "boost → 5,0 V", "#5b2a2a")
-pin(940, yr + 130, "IN+", "start", 6, -6)
-pin(1060, yr + 130, "OUT+", "end", 6, -6)
-line([(955, yr + 180), (955, yg)], C["gnd"]); dot(955, yg, C["gnd"])
-line([(1060, yr + 130), (1190, yr + 130)], C["v5"])
-t(1068, yr + 118, "5V SENS → VCC S1 e S2", 11, C["v5"], weight=700)
-dot(1105, yr + 130, C["v5"]); cap_v(1105, yr + 130, yg, "C4", C["v5"], True)
-dot(1160, yr + 130, C["v5"]); cap_v(1160, yr + 130, yg, "C5", C["v5"], True)
-t(1132, yg - 18, "100µF cada", 10, C["muted"], "middle")
-t(965, yr + 205, "trimpot em 5,0 V", 11, C["warn"], weight=700)
-t(965, yr + 220, "antes dos sensores", 11, C["warn"], weight=700)
-t(qx + 40, yr + 62, "G5 alto → Q2 conduz →", 10, C["muted"])
-t(qx + 40, yr + 76, "gate de Q1 vai a GND → liga", 10, C["muted"])
+# boost (entrada direto na VBAT; o GND dele e dos sensores é o GND_SW)
+bxo = 900
+dot(bxo, yr, C["vbat"])
+line([(bxo, yr), (bxo, yr + 90), (940, yr + 90)], C["vbat"])
+box(940, yr + 60, 120, 60, "U3  MT3608", "boost → 5,0 V", "#5b2a2a")
+pin(940, yr + 90, "IN+", "end", 6, -6)
+pin(1060, yr + 90, "OUT+", "start", 6, 16)
+pin(1000, yr + 120, "IN−/OUT−", "start", 6, 14)
+t(1000, yr + 32, "trimpot em 5,0 V antes dos sensores", 11, C["warn"], "middle", 700)
+line([(1060, yr + 90), (1190, yr + 90)], C["v5"])
+t(1190, yr + 80, "5V SENS → VCC", 11, C["v5"], "end", 700)
+ysw = yr + 150          # trilho GND_SW
+line([(1000, yr + 120), (1000, ysw)], C["gsw"]); dot(1000, ysw, C["gsw"])
+dot(1105, yr + 90, C["v5"]); cap_v(1105, yr + 90, ysw, "C4", C["v5"], True)
+dot(1160, yr + 90, C["v5"]); cap_v(1160, yr + 90, ysw, "C5", C["v5"], True)
+dot(1105, ysw, C["gsw"]); dot(1160, ysw, C["gsw"])
+line([(810, ysw), (1190, ysw)], C["gsw"])
+t(1190, ysw + 18, "GND_SW → GND de S1/S2 e base de R2/R4", 11, C["gsw"], "end", 700)
+t(1190, ysw + 33, "nunca no GND do sistema", 10, C["warn"], "end", 700)
+# Q1 BC548 low-side
+qx = 810
+dot(qx, ysw, C["gsw"])
+line([(qx, ysw), (qx, yr + 160)], C["gsw"])
+box(qx - 30, yr + 160, 60, 50, "Q1", "BC548 NPN")
+pin(qx, yr + 160, "C", "start", 6, -4)
+pin(qx - 30, yr + 185, "B", "end", 6, -6)
+pin(qx, yr + 210, "E", "start", 6, 14)
+line([(qx, yr + 210), (qx, yg)], C["gnd"]); dot(qx, yg, C["gnd"])
+res_h(670, qx - 30, yr + 185, "R8 680Ω", C["ctl"])
+t(662, yr + 190, "G5", 13, weight=700, mono=True, anchor="end")
+dot(720, yr + 185, C["ctl"]); line([(720, yr + 185), (720, yr + 190)], C["ctl"])
+res_v(720, yr + 190, yg, "R9 100k", C["ctl"], -1)
+dot(720, yg, C["gnd"])
+t(852, yr + 182, "G5 alto → Q1 satura →", 10, C["muted"])
+t(852, yr + 196, "GND_SW ≈ GND (~0,2 V) → liga", 10, C["muted"])
 
 # ── 3. detalhes ───────────────────────────────────────────────────────────────
 top = 920
@@ -237,12 +234,13 @@ line([(x, top + 60), (x, top + 75)], C["echo"])
 res_v(x, top + 75, top + 145, "R1 1k", C["echo"])
 dot(x, top + 145, C["echo"]); line([(x, top + 145), (240, top + 145)], C["echo"])
 t(248, top + 150, "G3", 13, weight=700, mono=True)
-res_v(x, top + 145, top + 215, "R2 2k", C["gnd"])
+res_v(x, top + 145, top + 215, "R2 1k8", C["gsw"])
 gnd(x, top + 215)
-t(160, top + 182, "5 V × 2/3 = 3,3 V", 11, C["muted"])
-t(160, top + 197, "2k = 2× 1k em série", 11, C["muted"])
-t(40, top + 255, "2º sensor: R3 1k + R4 2k → G4", 12, C["echo"], weight=700)
-t(40, top + 275, "5 V regulado pelo boost: 1k/2k serve", 11, C["muted"])
+t(x + 16, top + 232, "GND_SW", 11, C["gsw"], weight=700)
+t(160, top + 182, "5 V × 1,8/2,8 = 3,2 V", 11, C["muted"])
+t(160, top + 197, "+0,2 V de Q1 = 3,4 V ok", 11, C["muted"])
+t(40, top + 255, "2º sensor: R3 1k + R4 1k8 → G4", 12, C["echo"], weight=700)
+t(40, top + 275, "base de R2/R4 no GND_SW, não no GND", 11, C["muted"])
 # VBAT
 panel(330, top, 290, ph, "Leitura da célula (G0)")
 x = 410
@@ -266,7 +264,7 @@ for i, c in enumerate([(sx + 30, sy + 22), (sx + 80, sy + 22)]):
 t(sx + 55, sy + 75, "HC-SR04", 12, "#fff", "middle", 700)
 t(sx + 55, sy + 90, "JSN / AJ-SR04M", 10, "#cfe0ee", "middle")
 rows = [("VCC", "← 5V SENS (U3)", C["v5"]), ("TRIG", "← G1 (comum)", C["trig"]),
-        ("ECHO", "→ R1/R2 → G3", C["echo"]), ("GND", "← GND", C["gnd"])]
+        ("ECHO", "→ R1/R2 → G3", C["echo"]), ("GND", "← GND_SW (coletor Q1)", C["gsw"])]
 for i, (p, d, col) in enumerate(rows):
     o.append(f'<circle cx="{sx + 20 + i * 24}" cy="{sy + 142}" r="3" fill="#e8c46a"/>')
 for i, (p, d, col) in enumerate(rows):
@@ -283,8 +281,8 @@ av = [("Célula: TP4056 de 6 terminais", True), ("(B+ B− OUT+ OUT−). O de 4"
       ("Gravar pela USB: tirar a célula", True), ("(U2 e o LDO da placa ficariam", False),
       ("em paralelo no 3V3).", False),
       ("Deep sleep: segurar BOOT (G9)", True), ("e dar reset para gravar.", False),
-      ("Q1 sem Q2 não desliga: com", True), ("4,2 V o gate em 3,3 V deixa", False),
-      ("o AO3401 conduzindo.", False),
+      ("GND dos sensores e R2/R4 no", True), ("GND_SW: no GND comum eles", False),
+      ("ficariam ligados pelo boost.", False),
       ("Recarga: USB do TP4056, o nó", True), ("volta sozinho acima de 3,5 V.", False)]
 for i, (s, b) in enumerate(av):
     t(948, top + 52 + i * 17, s, 11, C["warn"] if b else C["ink"], weight=700 if b else 400)

@@ -976,6 +976,16 @@ RTC_DATA_ATTR static bat_rtc_t s_bat;
 
 static void bat_sensors_power(bool on) {
 #if SENSOR_PWR_PIN >= 0
+    // Chave no GND (BC548 low-side): com os sensores desligados o GND deles flutua.
+    // TRIG em LOW daria a eles um terra pelo diodo de proteção do pino → consumo no sono.
+    // Desligar = TRIG/ECHO em alta impedância antes de abrir a chave.
+    if (!on) {
+        for (uint8_t i = 0; i < 2; i++) {
+            if (!g_cfg.sensor[i].enabled) continue;
+            pinMode(g_cfg.sensor[i].trig_pin, INPUT);
+            pinMode(g_cfg.sensor[i].echo_pin, INPUT);
+        }
+    }
     pinMode(SENSOR_PWR_PIN, OUTPUT);
     digitalWrite(SENSOR_PWR_PIN, on ? HIGH : LOW);
 #else
