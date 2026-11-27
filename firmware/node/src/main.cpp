@@ -130,6 +130,11 @@
 #ifndef BAT_CUTOFF
 #define BAT_CUTOFF 0
 #endif
+// Corte só depois de BAT_CUTOFF_CONFIRM ciclos seguidos abaixo do limite: uma leitura
+// ruim (divisor de alta impedância, mau contato) não derruba o nó por 6 h.
+#ifndef BAT_CUTOFF_CONFIRM
+#define BAT_CUTOFF_CONFIRM 3
+#endif
 #ifndef BAT_CUTOFF_SLEEP_S
 #define BAT_CUTOFF_SLEEP_S 21600     // 6 h
 #endif
@@ -289,6 +294,10 @@ static void led_blink(int count, int ms) {
     }
 }
 
+// Ajuste fino da leitura da pilha (tolerância dos resistores / ADC): tensão real ÷ lida.
+#ifndef VBAT_CAL
+#define VBAT_CAL 1.0f
+#endif
 static int8_t read_vbat(void) {
     if (!g_cfg.vbat_enabled) return -1;
     if (g_vbat_cache != INT8_MIN) return g_vbat_cache;
@@ -300,7 +309,7 @@ static int8_t read_vbat(void) {
     uint32_t sum = 0;
     for (int i = 0; i < 8; i++) { sum += analogReadMilliVolts(g_cfg.vbat_pin); delayMicroseconds(200); }
     float div = (float)(g_cfg.vbat_div > 0 ? g_cfg.vbat_div : 1);
-    float v = (sum / 8.0f) / 1000.0f * div;
+    float v = (sum / 8.0f) / 1000.0f * div * VBAT_CAL;
     return (int8_t)roundf(v * 10.0f);  // tenths of V, rounded
 }
 
@@ -1001,6 +1010,7 @@ typedef struct {
     bool     cutoff;             // pilha abaixo de BAT_CUTOFF: nó em espera
     uint16_t test_left;          // ciclos restantes em modo TESTE após o boot
     uint8_t  boot_reason;        // esp_reset_reason() do último boot que não foi despertar
+    uint8_t  low_count;          // ciclos seguidos com a pilha abaixo do corte
 } bat_rtc_t;
 RTC_DATA_ATTR static bat_rtc_t s_bat;
 
@@ -1082,7 +1092,9 @@ static void bat_sensors_power(bool on) {
             ESP_LOGI(TAG, "BAT: pilha recarregada (%d,%d V), retomando", vb / 10, vb % 10);
         }
         if (s_bat.cutoff) bat_sleep(false, BAT_CUTOFF_SLEEP_S);
-        if (vb < BAT_CUTOFF) {
+        s_bat.low_count = (vb < BAT_CUTOFF) ? (uint8_t)(s_bat.low_count + 1) : 0;
+        if (s_bat.low_count >= BAT_CUTOFF_CONFIRM) {
+            s_bat.low_count = 0;
             s_bat.cutoff = true;
             cutoff_alert = true;            // último envio, com FLAG_LOW_BATTERY
             ESP_LOGW(TAG, "BAT: pilha em %d,%d V < corte, entrando em espera", vb / 10, vb % 10);
