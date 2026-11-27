@@ -121,7 +121,7 @@ tags_l = {
     "G4":  ("echo", "ECHO2 ← nó do divisor R3/R4", "2º sensor · NUNCA o ECHO de 5 V direto"),
     "G3":  ("echo", "ECHO1 ← nó do divisor R1/R2", "NUNCA ligar o ECHO de 5 V direto"),
     "G1":  ("trig", "TRIG → TRIG dos 2 sensores", "um fio para os dois (disparam juntos)"),
-    "G0":  ("mon", "VBAT ← nó do divisor R5/R6 (÷2)", "leitura da célula · C3 100nF ao GND"),
+    "G0":  ("mon", "VBAT ← nó do divisor R5/R6 (÷3)", "leitura da célula · C3 100nF ao GND"),
 }
 if SEM_LDO:
     tags_l["5V"] = ("vbat", "5V ← VBAT (OUT+ do TP4056)", "o LDO da placa gera o 3V3 · LED vermelho removido")
@@ -266,14 +266,14 @@ panel(330, top, 290, ph, "Leitura da célula (G0)")
 x = 410
 t(x, top + 52, "VBAT", 12, C["vbat"], "middle", 700)
 line([(x, top + 60), (x, top + 75)], C["vbat"])
-res_v(x, top + 75, top + 145, "R5 1M", C["vbat"])
+res_v(x, top + 75, top + 145, "R5 2M", C["vbat"])
 dot(x, top + 145, C["mon"]); line([(x, top + 145), (560, top + 145)], C["mon"])
 t(568, top + 150, "G0", 13, weight=700, mono=True)
 res_v(x, top + 145, top + 215, "R6 1M", C["gnd"])
 gnd(x, top + 215)
 dot(510, top + 145, C["mon"]); cap_v(510, top + 145, top + 215, "C3 100nF", C["mon"])
 gnd(510, top + 215)
-t(346, top + 255, "4,2 V ÷ 2 = 2,1 V no ADC · ~2 µA", 11, C["muted"])
+t(346, top + 255, "4,2 V ÷ 3 = 1,4 V no ADC · ~1,4 µA", 11, C["muted"])
 t(346, top + 272, "alerta 3,5 V · corte 3,3 V (firmware)", 11, C["mon"], weight=700)
 # sensor
 panel(636, top, 280, ph, "Cada sensor (S1 e S2)")

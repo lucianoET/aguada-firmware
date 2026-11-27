@@ -70,7 +70,7 @@
 <text x="34" y="429" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">um fio para os dois (disparam juntos)</text>
 <path d="M528,462 L440,462" fill="none" stroke="#9a5b2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="24" y="442" width="416" height="40" rx="6" fill="#fff" stroke="#9a5b2e" stroke-width="2"/>
-<text x="34" y="459" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">VBAT ← nó do divisor R5/R6 (÷2)</text>
+<text x="34" y="459" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">VBAT ← nó do divisor R5/R6 (÷3)</text>
 <text x="34" y="475" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">leitura da célula · C3 100nF ao GND</text>
 <path d="M712,140 L800,140" fill="none" stroke="#7a4fc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="800" y="120" width="416" height="40" rx="6" fill="#fff" stroke="#7a4fc9" stroke-width="2"/>
@@ -218,7 +218,7 @@
 <path d="M410,995 L410,1014.0" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M410,1046.0 L410,1065" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="403" y="1014.0" width="14" height="32" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
-<text x="423" y="1035.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="start">R5 1M</text>
+<text x="423" y="1035.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="start">R5 2M</text>
 <circle cx="410" cy="1065" r="4.5" fill="#9a5b2e"/>
 <path d="M410,1065 L560,1065" fill="none" stroke="#9a5b2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="568" y="1070" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G0</text>
@@ -238,7 +238,7 @@
 <path d="M498,1135 L522,1135" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M503,1140 L517,1140" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M507,1145 L513,1145" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="346" y="1175" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">4,2 V ÷ 2 = 2,1 V no ADC · ~2 µA</text>
+<text x="346" y="1175" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">4,2 V ÷ 3 = 1,4 V no ADC · ~1,4 µA</text>
 <text x="346" y="1192" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#9a5b2e" text-anchor="start">alerta 3,5 V · corte 3,3 V (firmware)</text>
 <rect x="636" y="920" width="280" height="300" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>
 <text x="650" y="944" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Cada sensor (S1 e S2)</text>

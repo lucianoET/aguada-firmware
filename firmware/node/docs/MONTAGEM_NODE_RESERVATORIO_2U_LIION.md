@@ -22,7 +22,8 @@ Firmware: env **`node_reservatorio_2U_liion`** (ESP-NOW canal 11, deep sleep de 
 | Q1 | 1 | BC548 (NPN, TO-92) | chave no GND do boost e dos sensores (GND_SW) |
 | R1, R3 | 2 | 1 kΩ | série dos ECHO |
 | R2, R4 | 2 | 1,8 kΩ | ECHO ao **GND_SW** |
-| R5, R6 | 2 | 1 MΩ | divisor da célula (÷2) |
+| R5 | 1 | 2 MΩ | divisor da célula: VBAT → G0 (÷3 com o R6) |
+| R6 | 1 | 1 MΩ | divisor da célula: G0 → GND do sistema |
 | R8 | 1 | 680 Ω (1 kΩ serve) | G5 → base de Q1 |
 | R9 | 1 | 100 kΩ | base de Q1 ao GND (desligado no deep sleep) |
 | C1 | 1 | 470 µF low-ESR | 3V3–GND junto ao C3 |
@@ -37,7 +38,7 @@ Firmware: env **`node_reservatorio_2U_liion`** (ESP-NOW canal 11, deep sleep de 
 18650 ── B+/B− do TP4056
 TP4056 OUT+ ─┬─ RT9080 IN → OUT ── 3V3 do C3        (nada no pino 5V da placa)
              ├─ IN+ do boost ── OUT+ 5 V ── VCC dos 2 sensores
-             └─ 1 MΩ ──┬── G0 ── 1 MΩ ── GND   (+100 nF G0–GND)
+             └─ 2 MΩ ──┬── G0 ── 1 MΩ ── GND   (+100 nF G0–GND)
 TP4056 OUT− ── GND do sistema (C3, LDO, emissor de Q1)
 
 GND_SW = IN−/OUT− do boost + GND dos 2 sensores + base de R2/R4 + C4/C5
@@ -46,7 +47,7 @@ GND_SW ── coletor do BC548 ;  emissor ── GND ;  base ← 680 Ω ← G5 ;
 
 | C3 | Sinal |
 |----|-------|
-| G0 | tensão da célula (R5/R6 ÷2 + C3) |
+| G0 | tensão da célula (R5 2M / R6 1M, ÷3, + C3 100 nF) |
 | G1 | TRIG compartilhado (direto) |
 | G3 | ECHO1 (R1 1k série / R2 1k8 ao GND_SW) |
 | G4 | ECHO2 (R3 1k / R4 1k8 ao GND_SW) |
