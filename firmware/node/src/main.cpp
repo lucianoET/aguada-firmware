@@ -148,6 +148,11 @@
 #ifndef TEST_PERIOD_S
 #define TEST_PERIOD_S 30
 #endif
+// Leitura com TRIG compartilhado: 0 = sequencial (um sensor por vez, NewPing — padrão),
+// 1 = simultânea (us_dual_echo, um disparo para os dois).
+#ifndef US_DUAL_READ
+#define US_DUAL_READ 0
+#endif
 #ifndef TEST_BOOT_CYCLES
 #define TEST_BOOT_CYCLES 20          // 20 × 30 s = 10 min
 #endif
@@ -1108,7 +1113,7 @@ static void bat_sensors_power(bool on) {
     bool     stuck[2]  = {false, false};
     bool shared_trig = g_cfg.num_sensors == 2 && g_cfg.sensor[0].enabled && g_cfg.sensor[1].enabled &&
                        g_cfg.sensor[0].trig_pin == g_cfg.sensor[1].trig_pin;
-    if (shared_trig) {
+    if (shared_trig && US_DUAL_READ) {
         // um disparo, os dois ECHO medidos juntos
         const uint8_t trig = g_cfg.sensor[0].trig_pin;
         for (uint8_t i = 0; i < 2; i++) ultrasonic_init(trig, g_cfg.sensor[i].echo_pin);
@@ -1136,9 +1141,32 @@ static void bat_sensors_power(bool on) {
             val[i] = r.distance_cm;
         }
     } else {
+        // Sequencial: um sensor por vez (NewPing, mediana de 5). Com TRIG compartilhado o
+        // outro sensor dispara junto; espera o eco dele acabar antes de ler o seguinte.
+        bool recycled = false;
         for (uint8_t i = 0; i < 2; i++) {
             if (!g_cfg.sensor[i].enabled) continue;
             ultrasonic_init(g_cfg.sensor[i].trig_pin, g_cfg.sensor[i].echo_pin);
+            if (i == 1 && shared_trig) delay(60);
+            // ECHO preso em HIGH (clone do HC-SR04 sem eco): espera até 100 ms; se não
+            // baixar, religa os sensores uma vez por ciclo
+            const uint8_t ep = g_cfg.sensor[i].echo_pin;
+            uint32_t tw = millis();
+            while (digitalRead(ep) && millis() - tw < 100) delay(2);
+            if (digitalRead(ep)) {
+                stuck[i] = true;
+                if (!recycled) {
+                    recycled = true;
+                    ESP_LOGW(TAG, "BAT: ECHO%u preso, religando sensores", i + 1);
+                    bat_sensors_power(false);
+                    delay(100);
+                    bat_sensors_power(true);
+                    delay(SENSOR_PWR_SETTLE_MS);
+                    for (uint8_t k = 0; k < 2; k++)
+                        if (g_cfg.sensor[k].enabled)
+                            ultrasonic_init(g_cfg.sensor[k].trig_pin, g_cfg.sensor[k].echo_pin);
+                }
+            }
             UltrasonicReading r = us_dist_cm(g_cfg.sensor[i].trig_pin,
                                              g_cfg.sensor[i].echo_pin, 5, 0, HC_MAX_RANGE_CM);
             if (!r.valid) continue;
