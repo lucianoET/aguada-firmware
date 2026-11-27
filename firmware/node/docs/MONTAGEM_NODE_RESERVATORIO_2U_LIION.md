@@ -72,6 +72,22 @@ continuaria alimentando os sensores pelo indutor e o diodo do MT3608 (~3,5 V).
   1k/1k8 (5 V → 3,2 V + 0,2 V = 3,4 V no GPIO, dentro do limite do C3).
 - Corrente na chave ~50 mA (boost + 2 sensores), dentro dos 100 mA do BC548.
 
+### Variante sem LDO externo
+
+![Ligações sem LDO](node_reservatorio_2U_liion_semldo_ligacoes.svg)
+
+Sem o U2 (RT9080), a célula vai no **pino 5V** da SuperMini e o LDO da própria placa gera o
+3V3. O firmware é o mesmo. Diferenças:
+
+- **Consumo:** o LDO da placa consome ~50 µA parado, contra ~2 µA do RT9080. A autonomia cai
+  de ~15–18 para ~11–13 meses por carga.
+- **Faixa de tensão:** com a célula em 3,3 V (corte do firmware), o C3 recebe ~3,1 V, ainda
+  dentro do mínimo de 3,0 V.
+- **USB e célula nunca juntos:** o pino 5V é ligado direto ao VBUS da USB. Com as duas
+  conectadas, os 5 V da USB entram na saída do TP4056 e chegam à célula. Tire a célula (ou
+  o fio do pino 5V) antes de plugar a USB.
+- C1 470 µF + C2 100 nF passam para o pino 3V3 (saída do LDO da placa).
+
 ## 3. Firmware
 
 ```

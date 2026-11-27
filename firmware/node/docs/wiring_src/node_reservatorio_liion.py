@@ -1,7 +1,10 @@
 # Gera o diagrama de ligações do nó reservatório 2U com célula Li-ion:
 #   python3 node_reservatorio_liion.py ../node_reservatorio_2U_liion_ligacoes.svg
+#   python3 node_reservatorio_liion.py ../node_reservatorio_2U_liion_semldo_ligacoes.svg semldo
+#     (variante sem LDO externo: célula no pino 5V, o LDO da placa gera o 3V3)
 # Mesmo estilo de node_reservatorio.py (1U/2U a 5 V).
 import sys
+SEM_LDO = len(sys.argv) > 2 and sys.argv[2] == "semldo"
 
 W, H = 1240, 1240
 C = dict(vbat="#b5338a", v5="#d6332a", gnd="#1c1f23", v33="#e0661a", trig="#1f6fd1",
@@ -86,7 +89,8 @@ def panel(x, y, w, h, title):
 
 
 o.append(f'<rect width="{W}" height="{H}" fill="#fbfcfb"/>')
-t(24, 34, "Nó reservatório 2U Aguada — célula Li-ion (env node_reservatorio_2U_liion)", 21, weight=700)
+t(24, 34, "Nó reservatório 2U Aguada — célula Li-ion" + (", sem LDO externo" if SEM_LDO else "")
+  + " (env node_reservatorio_2U_liion)", 21, weight=700)
 t(24, 56, "ESP32-C3 SuperMini visto por cima (componentes para cima, USB-C no topo). "
           "Confira a serigrafia da sua placa.", 12, C["muted"])
 
@@ -119,6 +123,10 @@ tags_l = {
     "G1":  ("trig", "TRIG → TRIG dos 2 sensores", "um fio para os dois (disparam juntos)"),
     "G0":  ("mon", "VBAT ← nó do divisor R5/R6 (÷2)", "leitura da célula · C3 100nF ao GND"),
 }
+if SEM_LDO:
+    tags_l["5V"] = ("vbat", "5V ← VBAT (OUT+ do TP4056)", "o LDO da placa gera o 3V3 · LED vermelho removido")
+    tags_l["3V3"] = ("v33", "3V3 → saída do LDO da placa", "só HTU21D/SHT3x (opcional) · C1 470µF + C2 100nF aqui")
+    tags_l["GND"] = ("gnd", "GND ← OUT− do TP4056 (GND comum)", "emissor de Q1, R6, R9, C1–C3 · sensores NÃO (GND_SW)")
 for name, y in zip(left, ys):
     if name in tags_l:
         key, a, b = tags_l[name]
@@ -148,7 +156,8 @@ for name, y in zip(right, ys):
 
 # ── 2. alimentação ────────────────────────────────────────────────────────────
 py = 540
-panel(24, py, 1192, 360, "Alimentação — célula → TP4056 → LDO (C3) · boost 5 V e sensores com GND chaveado (BC548)")
+panel(24, py, 1192, 360, ("Alimentação — célula → TP4056 → pino 5V do C3 (LDO da placa)" if SEM_LDO else
+      "Alimentação — célula → TP4056 → LDO (C3)") + " · boost 5 V e sensores com GND chaveado (BC548)")
 yr = py + 80            # trilho VBAT
 yg = py + 320           # trilho GND
 # célula
@@ -176,17 +185,28 @@ t(410, yr - 10, "VBAT  3,3–4,2 V", 12, C["vbat"], weight=700)
 line([(ux + uw, uy + 120), (400, uy + 120), (400, yg), (1190, yg)], C["gnd"])
 t(410, yg - 8, "GND", 12, C["gnd"], weight=700)
 # LDO
-lx = 520
-dot(lx, yr, C["vbat"])
-line([(lx, yr), (lx, yr + 70)], C["vbat"])
-box(lx - 35, yr + 70, 110, 60, "U2  RT9080-33", "LDO, Iq ~2 µA")
-pin(lx, yr + 70, "IN", "start", 6, -4)
-line([(lx + 15, yr + 130), (lx + 15, yg)], C["gnd"]); dot(lx + 15, yg, C["gnd"])
-line([(lx + 75, yr + 100), (680, yr + 100)], C["v33"])
-t(600, yr + 92, "OUT 3,3 V", 11, C["v33"], weight=700)
-dot(620, yr + 100, C["v33"]); cap_v(620, yr + 100, yg, "C1 470µF", C["v33"], True, left=True)
-t(688, yr + 105, "→ 3V3 do C3", 12, C["v33"], weight=700)
-dot(420, yr, C["vbat"]); cap_v(420, yr, yg, "C7 1µF", C["vbat"])
+if SEM_LDO:
+    lx = 520
+    dot(lx, yr, C["vbat"])
+    line([(lx, yr), (lx, yr + 100), (680, yr + 100)], C["vbat"])
+    t(530, yr + 92, "VBAT direto", 11, C["vbat"], weight=700)
+    t(688, yr + 105, "→ pino 5V do C3", 12, C["vbat"], weight=700)
+    t(530, yr + 120, "LDO da placa (ME6211 ou similar) → 3V3", 11, C["muted"])
+    t(530, yr + 134, "célula 3,3 V → C3 ~3,1 V: ainda dentro do mínimo", 11, C["muted"])
+    t(530, yr + 148, "Iq do LDO da placa ~50 µA (vs ~2 µA do RT9080)", 11, C["muted"])
+else:
+    lx = 520
+    dot(lx, yr, C["vbat"])
+    line([(lx, yr), (lx, yr + 70)], C["vbat"])
+    box(lx - 35, yr + 70, 110, 60, "U2  RT9080-33", "LDO, Iq ~2 µA")
+    pin(lx, yr + 70, "IN", "start", 6, -4)
+    line([(lx + 15, yr + 130), (lx + 15, yg)], C["gnd"]); dot(lx + 15, yg, C["gnd"])
+    line([(lx + 75, yr + 100), (680, yr + 100)], C["v33"])
+    t(600, yr + 92, "OUT 3,3 V", 11, C["v33"], weight=700)
+    dot(620, yr + 100, C["v33"]); cap_v(620, yr + 100, yg, "C1 470µF", C["v33"], True, left=True)
+    t(688, yr + 105, "→ 3V3 do C3", 12, C["v33"], weight=700)
+    dot(420, yr, C["vbat"]); cap_v(420, yr, yg, "C7 1µF", C["vbat"])
+
 # boost (entrada direto na VBAT; o GND dele e dos sensores é o GND_SW)
 bxo = 900
 dot(bxo, yr, C["vbat"])
@@ -278,8 +298,10 @@ t(652, top + 269, "TRIG direto (3,3 V dispara o sensor)", 11, C["muted"])
 panel(932, top, 284, ph, "Atenção")
 av = [("Célula: TP4056 de 6 terminais", True), ("(B+ B− OUT+ OUT−). O de 4", False),
       ("terminais não protege a célula.", False),
-      ("Gravar pela USB: tirar a célula", True), ("(U2 e o LDO da placa ficariam", False),
-      ("em paralelo no 3V3).", False),
+      *([("USB e célula NUNCA juntos:", True), ("o 5V da USB iria direto na", False),
+         ("célula pelo pino 5V (sem diodo).", False)] if SEM_LDO else
+        [("Gravar pela USB: tirar a célula", True), ("(U2 e o LDO da placa ficariam", False),
+         ("em paralelo no 3V3).", False)]),
       ("Deep sleep: segurar BOOT (G9)", True), ("e dar reset para gravar.", False),
       ("GND dos sensores e R2/R4 no", True), ("GND_SW: no GND comum eles", False),
       ("ficariam ligados pelo boost.", False),
