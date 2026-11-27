@@ -115,6 +115,12 @@
 #ifndef SENSOR_PWR_SETTLE_MS
 #define SENSOR_PWR_SETTLE_MS 150     // HC-SR04/JSN estabilizam após energizar
 #endif
+// Partida suave dos sensores: G5 em PWM com duty crescente por SENSOR_SOFTSTART_MS antes
+// de fechar a chave. Carrega os capacitores do boost aos poucos; sem isso o pico de partida
+// derruba uma célula fraca e o ESP reinicia antes de transmitir. 0 = liga direto.
+#ifndef SENSOR_SOFTSTART_MS
+#define SENSOR_SOFTSTART_MS 20
+#endif
 #ifndef BAT_RX_WINDOW_MS
 #define BAT_RX_WINDOW_MS 40          // escuta CMD_CONFIG/RESTART após transmitir
 #endif
@@ -1027,6 +1033,21 @@ static void bat_sensors_power(bool on) {
         }
     }
     pinMode(SENSOR_PWR_PIN, OUTPUT);
+#if SENSOR_SOFTSTART_MS > 0
+    if (on) {
+        const uint32_t period_us = 200;
+        const uint32_t steps     = (uint32_t)SENSOR_SOFTSTART_MS * 1000 / period_us;
+        for (uint32_t k = 1; k <= steps; k++) {
+            uint32_t on_us = period_us * k / steps;
+            digitalWrite(SENSOR_PWR_PIN, HIGH);
+            delayMicroseconds(on_us);
+            if (on_us < period_us) {
+                digitalWrite(SENSOR_PWR_PIN, LOW);
+                delayMicroseconds(period_us - on_us);
+            }
+        }
+    }
+#endif
     digitalWrite(SENSOR_PWR_PIN, on ? HIGH : LOW);
 #else
     (void)on;
