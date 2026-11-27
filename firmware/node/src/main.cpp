@@ -22,6 +22,7 @@
 #include "espnow_radio.h"
 #include "ultrasonic.h"
 #include "ultrasonic_experiments.h"
+#include "ultrasonic_dual.h"
 #include "sensor_filter.h"
 #include "mesh.h"
 #include "crc16.h"
@@ -132,6 +133,21 @@
 #ifndef BAT_CUTOFF_SLEEP_S
 #define BAT_CUTOFF_SLEEP_S 21600     // 6 h
 #endif
+// ── Modos de funcionamento (nó a bateria) ────────────────────────────────────
+//   NORMAL: mede a cada BAT_SLEEP_S, envia só com mudança, erro novo ou heartbeat.
+//   TESTE : mede e envia a cada TEST_PERIOD_S, sempre, com nº de amostras válidas
+//           no campo "reserved" (bit 7 = ECHO estava preso e o sensor foi religado).
+// Depois de ligar ou de um RESET o nó fica TEST_BOOT_CYCLES ciclos em TESTE e volta
+// sozinho ao NORMAL (instalação/bancada). NODE_TEST_MODE=1 fixa o TESTE.
+#ifndef NODE_TEST_MODE
+#define NODE_TEST_MODE 0
+#endif
+#ifndef TEST_PERIOD_S
+#define TEST_PERIOD_S 30
+#endif
+#ifndef TEST_BOOT_CYCLES
+#define TEST_BOOT_CYCLES 20          // 20 × 30 s = 10 min
+#endif
 #include "rgb_led.h"
 #include <WebServer.h>
 #include <DNSServer.h>
@@ -142,6 +158,9 @@ static const char *TAG = "node";
 
 static node_config_t g_cfg;
 static uint16_t      g_seq = 0;
+// Nó a bateria: tensão lida uma vez por ciclo, em repouso (sensores e rádio desligados),
+// e repetida em todos os pacotes. INT8_MIN = sem cache (lê na hora).
+static int8_t        g_vbat_cache = INT8_MIN;
 
 // Deferred config-save flag — set in ESP-NOW callback, processed in loop()
 static volatile bool g_config_save_pending = false;
@@ -264,6 +283,7 @@ static void led_blink(int count, int ms) {
 
 static int8_t read_vbat(void) {
     if (!g_cfg.vbat_enabled) return -1;
+    if (g_vbat_cache != INT8_MIN) return g_vbat_cache;
     // ADC calibrado (mV) — média de 8 amostras para reduzir ruído
     // vbat_div=1: direct connection; vbat_div=2: equal-resistor voltage divider
     // 4 warm-up reads first: allows ADC sampling capacitor to charge fully,
@@ -971,6 +991,7 @@ typedef struct {
     bool     gw_known;
     uint8_t  gw_miss;            // ciclos seguidos transmitindo sem entrega unicast
     bool     cutoff;             // pilha abaixo de BAT_CUTOFF: nó em espera
+    uint16_t test_left;          // ciclos restantes em modo TESTE após o boot
 } bat_rtc_t;
 RTC_DATA_ATTR static bat_rtc_t s_bat;
 
@@ -1028,27 +1049,31 @@ static void bat_sensors_power(bool on) {
         ESP_LOGI(TAG, "BAT: 1º boot, ciclo %ds, heartbeat a cada %d ciclos, sensores em G%d",
                  BAT_SLEEP_S, BAT_HEARTBEAT_CYCLES, SENSOR_PWR_PIN);
     }
+    if (first) s_bat.test_left = TEST_BOOT_CYCLES;
     s_bat.wakes++;
     g_seq = s_bat.seq;
+    const bool test = NODE_TEST_MODE || s_bat.test_left > 0;
+    if (s_bat.test_left) s_bat.test_left--;
+    const uint32_t period = test ? TEST_PERIOD_S : BAT_SLEEP_S;
     bool led_cfg = g_cfg.led_enabled;
-    g_cfg.led_enabled = led_cfg && first;   // cada piscada custa ~60 ms acordado
+    g_cfg.led_enabled = led_cfg && (first || test);   // cada piscada custa ~60 ms acordado
 
-    // ── 0. Pilha esgotada: avisa uma vez e fica em espera até recarregar ─────
+    // ── 0. Pilha: lida uma vez, em repouso; todos os pacotes do ciclo usam este valor
+    g_vbat_cache = INT8_MIN;
+    int8_t vb = read_vbat();
+    g_vbat_cache = vb;
     bool cutoff_alert = false;
 #if BAT_CUTOFF > 0
-    {
-        int8_t vb = read_vbat();            // em repouso, antes de ligar sensores/rádio
-        if (vb != -1) {
-            if (s_bat.cutoff && vb >= BAT_CUTOFF + 2) {
-                s_bat.cutoff = false;
-                ESP_LOGI(TAG, "BAT: pilha recarregada (%d,%d V), retomando", vb / 10, vb % 10);
-            }
-            if (s_bat.cutoff) bat_sleep(false, BAT_CUTOFF_SLEEP_S);
-            if (vb < BAT_CUTOFF) {
-                s_bat.cutoff = true;
-                cutoff_alert = true;        // último envio, com FLAG_LOW_BATTERY
-                ESP_LOGW(TAG, "BAT: pilha em %d,%d V < corte, entrando em espera", vb / 10, vb % 10);
-            }
+    if (vb != -1) {
+        if (s_bat.cutoff && vb >= BAT_CUTOFF + 2) {
+            s_bat.cutoff = false;
+            ESP_LOGI(TAG, "BAT: pilha recarregada (%d,%d V), retomando", vb / 10, vb % 10);
+        }
+        if (s_bat.cutoff) bat_sleep(false, BAT_CUTOFF_SLEEP_S);
+        if (vb < BAT_CUTOFF) {
+            s_bat.cutoff = true;
+            cutoff_alert = true;            // último envio, com FLAG_LOW_BATTERY
+            ESP_LOGW(TAG, "BAT: pilha em %d,%d V < corte, entrando em espera", vb / 10, vb % 10);
         }
     }
 #endif
@@ -1071,23 +1096,59 @@ static void bat_sensors_power(bool on) {
     uint32_t el = millis() - t_on;
     if (el < SENSOR_PWR_SETTLE_MS) delay(SENSOR_PWR_SETTLE_MS - el);
 
-    uint16_t val[2] = {DISTANCE_ERROR, DISTANCE_ERROR};
-    bool shared_trig = g_cfg.num_sensors == 2 &&
+    uint16_t val[2]    = {DISTANCE_ERROR, DISTANCE_ERROR};
+    uint8_t  nvalid[2] = {0, 0};
+    bool     stuck[2]  = {false, false};
+    bool shared_trig = g_cfg.num_sensors == 2 && g_cfg.sensor[0].enabled && g_cfg.sensor[1].enabled &&
                        g_cfg.sensor[0].trig_pin == g_cfg.sensor[1].trig_pin;
-    for (uint8_t i = 0; i < 2; i++) {
-        if (!g_cfg.sensor[i].enabled) continue;
-        ultrasonic_init(g_cfg.sensor[i].trig_pin, g_cfg.sensor[i].echo_pin);
-        if (i == 1 && shared_trig) delay(60);   // eco do disparo anterior terminar
-        UltrasonicReading r = us_dist_cm(g_cfg.sensor[i].trig_pin,
-                                         g_cfg.sensor[i].echo_pin, 5, 0, HC_MAX_RANGE_CM);
-        if (!r.valid) continue;
+    if (shared_trig) {
+        // um disparo, os dois ECHO medidos juntos
+        const uint8_t trig = g_cfg.sensor[0].trig_pin;
+        for (uint8_t i = 0; i < 2; i++) ultrasonic_init(trig, g_cfg.sensor[i].echo_pin);
+        DualEcho d = us_dual_echo(trig, g_cfg.sensor[0].echo_pin, g_cfg.sensor[1].echo_pin,
+                                  5, HC_MAX_RANGE_CM);
+        // ECHO preso (clone do HC-SR04 sem eco): religa os sensores uma vez e repete
+        if ((d.stuck[0] && !d.valid[0]) || (d.stuck[1] && !d.valid[1])) {
+            stuck[0] = d.stuck[0]; stuck[1] = d.stuck[1];
+            ESP_LOGW(TAG, "BAT: ECHO preso (S1=%d S2=%d), religando sensores", d.stuck[0], d.stuck[1]);
+            bat_sensors_power(false);
+            delay(100);
+            bat_sensors_power(true);
+            delay(SENSOR_PWR_SETTLE_MS);
+            for (uint8_t i = 0; i < 2; i++) ultrasonic_init(trig, g_cfg.sensor[i].echo_pin);
+            d = us_dual_echo(trig, g_cfg.sensor[0].echo_pin, g_cfg.sensor[1].echo_pin,
+                             5, HC_MAX_RANGE_CM);
+        }
+        for (uint8_t i = 0; i < 2; i++) {
+            nvalid[i] = d.nvalid[i];
+            if (!d.valid[i]) continue;
+            UltrasonicReading r = {us_echo_to_cm(d.echo_us[i]), 0, true, d.echo_us[i]};
 #if US_TEMP_ANY
-        if (!us_compensate(r, t_air, i + 1)) continue;
+            if (!us_compensate(r, t_air, i + 1)) continue;
 #endif
-        val[i] = r.distance_cm;
+            val[i] = r.distance_cm;
+        }
+    } else {
+        for (uint8_t i = 0; i < 2; i++) {
+            if (!g_cfg.sensor[i].enabled) continue;
+            ultrasonic_init(g_cfg.sensor[i].trig_pin, g_cfg.sensor[i].echo_pin);
+            UltrasonicReading r = us_dist_cm(g_cfg.sensor[i].trig_pin,
+                                             g_cfg.sensor[i].echo_pin, 5, 0, HC_MAX_RANGE_CM);
+            if (!r.valid) continue;
+#if US_TEMP_ANY
+            if (!us_compensate(r, t_air, i + 1)) continue;
+#endif
+            val[i] = r.distance_cm;
+            nvalid[i] = 5;   // NewPing não informa quantas amostras valeram
+        }
     }
     bat_sensors_power(false);
     esp_task_wdt_reset();
+    Serial.printf("BAT %s ciclo %lu (%lus): vbat=%d,%dV  S1=%u cm (%u ok%s)  S2=%u cm (%u ok%s)\n",
+                  test ? "TESTE" : "NORMAL", (unsigned long)s_bat.wakes, (unsigned long)period,
+                  vb / 10, vb < 0 ? 0 : vb % 10,
+                  val[0], nvalid[0], stuck[0] ? ", preso" : "",
+                  val[1], nvalid[1], stuck[1] ? ", preso" : "");
 
     // ── 2. Decide: mudança ≥ limiar, erro novo ou heartbeat ──────────────────
     bool want[2] = {false, false};
@@ -1097,7 +1158,9 @@ static void bat_sensors_power(bool on) {
         if (s_bat.cycles_since_tx[i] < 255) s_bat.cycles_since_tx[i]++;
         bool hb       = s_bat.cycles_since_tx[i] >= BAT_HEARTBEAT_CYCLES || cutoff_alert;
         uint16_t last = s_bat.last_sent_cm[i];
-        if (val[i] == DISTANCE_ERROR)
+        if (test)
+            want[i] = true;                                     // TESTE: envia sempre
+        else if (val[i] == DISTANCE_ERROR)
             want[i] = first || hb || last != DISTANCE_ERROR;   // erro: avisa uma vez, depois só no heartbeat
         else
             want[i] = first || hb || last == DISTANCE_ERROR ||
@@ -1107,7 +1170,7 @@ static void bat_sensors_power(bool on) {
                       val[i] == DISTANCE_ERROR ? "ERR " : "", val[i], last,
                       want[i] ? "envia" : "não envia");
     }
-    if (!any) bat_sleep(false);
+    if (!any) bat_sleep(false, period);
 
     // ── 3. Transmissão ────────────────────────────────────────────────────────
     mesh_init();
@@ -1120,7 +1183,8 @@ static void bat_sensors_power(bool on) {
     }
     for (uint8_t i = 0; i < 2; i++) {
         if (!want[i]) continue;
-        send_packet(PKT_SENSOR, i + 1, val[i], 0);
+        // TESTE: reserved = amostras válidas (0–5), bit 7 = sensor foi religado por ECHO preso
+        send_packet(PKT_SENSOR, i + 1, val[i], test ? (uint8_t)(nvalid[i] | (stuck[i] ? 0x80 : 0)) : 0);
         s_bat.last_sent_cm[i]    = val[i];
         s_bat.cycles_since_tx[i] = 0;
     }
@@ -1148,7 +1212,7 @@ static void bat_sensors_power(bool on) {
         s_bat.gw_miss = 0;
     }
     s_bat.gw_known = espnow_get_gateway(s_bat.gw_mac);
-    bat_sleep(true, cutoff_alert ? BAT_CUTOFF_SLEEP_S : BAT_SLEEP_S);
+    bat_sleep(true, cutoff_alert ? BAT_CUTOFF_SLEEP_S : period);
 }
 #endif // NODE_BATTERY
 
