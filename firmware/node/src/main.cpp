@@ -135,8 +135,11 @@
 #endif
 // ── Modos de funcionamento (nó a bateria) ────────────────────────────────────
 //   NORMAL: mede a cada BAT_SLEEP_S, envia só com mudança, erro novo ou heartbeat.
-//   TESTE : mede e envia a cada TEST_PERIOD_S, sempre, com nº de amostras válidas
-//           no campo "reserved" (bit 7 = ECHO estava preso e o sensor foi religado).
+//   TESTE : mede e envia a cada TEST_PERIOD_S, sempre, com diagnóstico no campo
+//           "reserved": bits 0–2 = amostras válidas (0–5), bits 3–6 = motivo do último
+//           boot (esp_reset_reason: 1 power-on, 2 pino EN/RESET, 3 software, 4 panic,
+//           5–7 watchdog, 8 deep sleep, 9 queda de tensão), bit 7 = sensor religado
+//           por ECHO preso.
 // Depois de ligar ou de um RESET o nó fica TEST_BOOT_CYCLES ciclos em TESTE e volta
 // sozinho ao NORMAL (instalação/bancada). NODE_TEST_MODE=1 fixa o TESTE.
 #ifndef NODE_TEST_MODE
@@ -992,6 +995,7 @@ typedef struct {
     uint8_t  gw_miss;            // ciclos seguidos transmitindo sem entrega unicast
     bool     cutoff;             // pilha abaixo de BAT_CUTOFF: nó em espera
     uint16_t test_left;          // ciclos restantes em modo TESTE após o boot
+    uint8_t  boot_reason;        // esp_reset_reason() do último boot que não foi despertar
 } bat_rtc_t;
 RTC_DATA_ATTR static bat_rtc_t s_bat;
 
@@ -1049,7 +1053,10 @@ static void bat_sensors_power(bool on) {
         ESP_LOGI(TAG, "BAT: 1º boot, ciclo %ds, heartbeat a cada %d ciclos, sensores em G%d",
                  BAT_SLEEP_S, BAT_HEARTBEAT_CYCLES, SENSOR_PWR_PIN);
     }
-    if (first) s_bat.test_left = TEST_BOOT_CYCLES;
+    if (first) {
+        s_bat.test_left   = TEST_BOOT_CYCLES;
+        s_bat.boot_reason = (uint8_t)esp_reset_reason();
+    }
     s_bat.wakes++;
     g_seq = s_bat.seq;
     const bool test = NODE_TEST_MODE || s_bat.test_left > 0;
@@ -1144,6 +1151,7 @@ static void bat_sensors_power(bool on) {
     }
     bat_sensors_power(false);
     esp_task_wdt_reset();
+    Serial.printf("BAT boot=%u ", s_bat.boot_reason);
     Serial.printf("BAT %s ciclo %lu (%lus): vbat=%d,%dV  S1=%u cm (%u ok%s)  S2=%u cm (%u ok%s)\n",
                   test ? "TESTE" : "NORMAL", (unsigned long)s_bat.wakes, (unsigned long)period,
                   vb / 10, vb < 0 ? 0 : vb % 10,
@@ -1183,8 +1191,9 @@ static void bat_sensors_power(bool on) {
     }
     for (uint8_t i = 0; i < 2; i++) {
         if (!want[i]) continue;
-        // TESTE: reserved = amostras válidas (0–5), bit 7 = sensor foi religado por ECHO preso
-        send_packet(PKT_SENSOR, i + 1, val[i], test ? (uint8_t)(nvalid[i] | (stuck[i] ? 0x80 : 0)) : 0);
+        // TESTE: reserved = amostras válidas | motivo do boot << 3 | sensor religado << 7
+        uint8_t diag = (uint8_t)((nvalid[i] & 0x07) | ((s_bat.boot_reason & 0x0F) << 3) | (stuck[i] ? 0x80 : 0));
+        send_packet(PKT_SENSOR, i + 1, val[i], test ? diag : 0);
         s_bat.last_sent_cm[i]    = val[i];
         s_bat.cycles_since_tx[i] = 0;
     }
