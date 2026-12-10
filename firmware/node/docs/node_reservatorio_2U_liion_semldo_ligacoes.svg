@@ -1,0 +1,280 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1240" width="1240" height="1240"><title>Nó reservatório 2U Li-ion — ligações</title>
+<rect width="1240" height="1240" fill="#fbfcfb"/>
+<text x="24" y="34" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="700" fill="#14201b" text-anchor="start">Nó reservatório 2U Aguada — célula Li-ion, sem LDO externo (env node_reservatorio_2U_liion)</text>
+<text x="24" y="56" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="400" fill="#5a6b64" text-anchor="start">ESP32-C3 SuperMini visto por cima (componentes para cima, USB-C no topo). Confira a serigrafia da sua placa.</text>
+<rect x="590" y="78" width="60" height="30" rx="5" fill="#9aa3a8" stroke="none" stroke-width="1.5"/>
+<text x="620" y="98" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">USB-C</text>
+<rect x="535" y="100" width="170" height="404" rx="10" fill="#1d3b5c" stroke="none" stroke-width="1.5"/>
+<text x="620.0" y="314" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">ESP32-C3</text>
+<text x="620.0" y="334" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="400" fill="#cfe0ee" text-anchor="middle">SuperMini</text>
+<text x="620.0" y="362" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#ffb4a8" text-anchor="middle">LED vermelho</text>
+<text x="620.0" y="377" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#ffb4a8" text-anchor="middle">REMOVIDO</text>
+<rect x="585" y="436" width="70" height="46" rx="4" fill="#2c557f" stroke="none" stroke-width="1.5"/>
+<text x="620" y="464" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#cfe0ee" text-anchor="middle">antena</text>
+<circle cx="535" cy="140" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="549" y="145" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="start">5V</text>
+<circle cx="535" cy="186" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="549" y="191" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="start">GND</text>
+<circle cx="535" cy="232" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="549" y="237" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="start">3V3</text>
+<circle cx="535" cy="278" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="549" y="283" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="start">G4</text>
+<circle cx="535" cy="324" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="549" y="329" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="start">G3</text>
+<circle cx="535" cy="370" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="549" y="375" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="start">G2</text>
+<circle cx="535" cy="416" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="549" y="421" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="start">G1</text>
+<circle cx="535" cy="462" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="549" y="467" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="start">G0</text>
+<circle cx="705" cy="140" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="691" y="145" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="end">G5</text>
+<circle cx="705" cy="186" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="691" y="191" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="end">G6</text>
+<circle cx="705" cy="232" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="691" y="237" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="end">G7</text>
+<circle cx="705" cy="278" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="691" y="283" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="end">G8</text>
+<circle cx="705" cy="324" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="691" y="329" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="end">G9</text>
+<circle cx="705" cy="370" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="691" y="375" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="end">G10</text>
+<circle cx="705" cy="416" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="691" y="421" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="end">G20</text>
+<circle cx="705" cy="462" r="7" fill="#e8c46a" stroke="#8a6d1f" stroke-width="1.5"/>
+<text x="691" y="467" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#fff" text-anchor="end">G21</text>
+<path d="M528,140 L440,140" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="120" width="416" height="40" rx="6" fill="#fff" stroke="#b5338a" stroke-width="2"/>
+<text x="34" y="137" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">5V ← VBAT (OUT+ do TP4056)</text>
+<text x="34" y="153" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">o LDO da placa gera o 3V3 · LED vermelho removido</text>
+<path d="M528,186 L440,186" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="166" width="416" height="40" rx="6" fill="#fff" stroke="#1c1f23" stroke-width="2"/>
+<text x="34" y="183" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">GND ← OUT− do TP4056 (GND comum)</text>
+<text x="34" y="199" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">emissor de Q1, R6, R9, C1–C3 · sensores NÃO (GND_SW)</text>
+<path d="M528,232 L440,232" fill="none" stroke="#e0661a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="212" width="416" height="40" rx="6" fill="#fff" stroke="#e0661a" stroke-width="2"/>
+<text x="34" y="229" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">3V3 → saída do LDO da placa</text>
+<text x="34" y="245" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">só HTU21D/SHT3x (opcional) · C1 470µF + C2 100nF aqui</text>
+<path d="M528,278 L440,278" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="258" width="416" height="40" rx="6" fill="#fff" stroke="#1a9a52" stroke-width="2"/>
+<text x="34" y="275" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">ECHO2 ← nó do divisor R3/R4</text>
+<text x="34" y="291" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">2º sensor · NUNCA o ECHO de 5 V direto</text>
+<path d="M528,324 L440,324" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="304" width="416" height="40" rx="6" fill="#fff" stroke="#1a9a52" stroke-width="2"/>
+<text x="34" y="321" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">ECHO1 ← nó do divisor R1/R2</text>
+<text x="34" y="337" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">NUNCA ligar o ECHO de 5 V direto</text>
+<text x="521" y="375" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="end">livre (strapping, não ligar)</text>
+<path d="M528,416 L440,416" fill="none" stroke="#1f6fd1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="396" width="416" height="40" rx="6" fill="#fff" stroke="#1f6fd1" stroke-width="2"/>
+<text x="34" y="413" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">TRIG → TRIG dos 2 sensores</text>
+<text x="34" y="429" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">um fio para os dois (disparam juntos)</text>
+<path d="M528,462 L440,462" fill="none" stroke="#9a5b2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="442" width="416" height="40" rx="6" fill="#fff" stroke="#9a5b2e" stroke-width="2"/>
+<text x="34" y="459" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">VBAT ← nó do divisor R5/R6 (÷3)</text>
+<text x="34" y="475" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">leitura da célula · C3 100nF ao GND</text>
+<path d="M712,140 L800,140" fill="none" stroke="#7a4fc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="800" y="120" width="416" height="40" rx="6" fill="#fff" stroke="#7a4fc9" stroke-width="2"/>
+<text x="810" y="137" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G5 → liga sensores (R8 680Ω → base Q1)</text>
+<text x="810" y="153" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">HIGH só na medição · TRIG/ECHO em alta-Z no sono</text>
+<path d="M712,186 L800,186" fill="none" stroke="#0d8c8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="800" y="166" width="416" height="40" rx="6" fill="#fff" stroke="#0d8c8c" stroke-width="2"/>
+<text x="810" y="183" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G6 ↔ SDA HTU21D/SHT3x (opcional)</text>
+<text x="810" y="199" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">compensação de temperatura do som</text>
+<path d="M712,232 L800,232" fill="none" stroke="#0d8c8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="800" y="212" width="416" height="40" rx="6" fill="#fff" stroke="#0d8c8c" stroke-width="2"/>
+<text x="810" y="229" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G7 → SCL HTU21D/SHT3x (opcional)</text>
+<text x="810" y="245" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">sensor no 3V3; pull-ups no módulo</text>
+<text x="719" y="283" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">LED azul — só pisca no 1º boot</text>
+<text x="719" y="329" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">BOOT — segurar + reset para gravar</text>
+<text x="719" y="375" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">livre (DS18B20 não usada a pilha)</text>
+<text x="719" y="421" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">livre</text>
+<text x="719" y="467" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#a3ada8" text-anchor="start">livre</text>
+<rect x="24" y="540" width="1192" height="360" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>
+<text x="38" y="564" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Alimentação — célula → TP4056 → pino 5V do C3 (LDO da placa) · boost 5 V e sensores com GND chaveado (BC548)</text>
+<rect x="50" y="640" width="90" height="150" rx="8" fill="#3a4a42" stroke="none" stroke-width="1.5"/>
+<rect x="80" y="632" width="30" height="10" rx="2" fill="#3a4a42" stroke="none" stroke-width="1.5"/>
+<text x="95" y="690" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">18650</text>
+<text x="95" y="708" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#d7dde0" text-anchor="middle">Li-ion</text>
+<text x="95" y="724" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#d7dde0" text-anchor="middle">sucata</text>
+<text x="95" y="740" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#d7dde0" text-anchor="middle">testada</text>
+<text x="95" y="780" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">BT1</text>
+<rect x="200" y="640" width="170" height="150" rx="6" fill="#24425f" stroke="none" stroke-width="1.5"/>
+<text x="285.0" y="713.0" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">U1  TP4056</text>
+<text x="285.0" y="729.0" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="400" fill="#d7dde0" text-anchor="middle">com proteção DW01 + 8205</text>
+<rect x="245" y="614" width="80" height="26" rx="4" fill="#9aa3a8" stroke="none" stroke-width="1.5"/>
+<text x="285" y="632" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">USB recarga</text>
+<circle cx="200" cy="670" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="208" y="674" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="start">B+</text>
+<circle cx="200" cy="760" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="208" y="764" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="start">B−</text>
+<circle cx="370" cy="670" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="362" y="674" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="end">OUT+</text>
+<circle cx="370" cy="760" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="362" y="764" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="end">OUT−</text>
+<path d="M95,632 L95,620 L160,620 L160,670 L200,670" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="120" y="612" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#b5338a" text-anchor="start">+</text>
+<path d="M95,790 L95,810 L160,810 L160,760 L200,760" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="170" y="825" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#1c1f23" text-anchor="start">−</text>
+<path d="M370,670 L400,670 L400,620 L1190,620" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="410" y="610" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#b5338a" text-anchor="start">VBAT  3,3–4,2 V</text>
+<path d="M370,760 L400,760 L400,860 L1190,860" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="410" y="852" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#1c1f23" text-anchor="start">GND</text>
+<circle cx="520" cy="620" r="4.5" fill="#b5338a"/>
+<path d="M520,620 L520,720 L680,720" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="530" y="712" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#b5338a" text-anchor="start">VBAT direto</text>
+<text x="688" y="725" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#b5338a" text-anchor="start">→ pino 5V do C3</text>
+<text x="530" y="740" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">LDO da placa (ME6211 ou similar) → 3V3</text>
+<text x="530" y="754" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">célula 3,3 V → C3 ~3,1 V: ainda dentro do mínimo</text>
+<text x="530" y="768" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">Iq do LDO da placa ~50 µA (vs ~2 µA do RT9080)</text>
+<circle cx="900" cy="620" r="4.5" fill="#b5338a"/>
+<path d="M900,620 L900,710 L940,710" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="940" y="680" width="120" height="60" rx="6" fill="#5b2a2a" stroke="none" stroke-width="1.5"/>
+<text x="1000.0" y="708.0" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">U3  MT3608</text>
+<text x="1000.0" y="724.0" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="400" fill="#d7dde0" text-anchor="middle">boost → 5,0 V</text>
+<circle cx="940" cy="710" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="934" y="704" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="end">IN+</text>
+<circle cx="1060" cy="710" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="1066" y="726" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="start">OUT+</text>
+<circle cx="1000" cy="740" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="1006" y="754" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="start">IN−/OUT−</text>
+<text x="1000" y="652" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#b42318" text-anchor="middle">trimpot em 5,0 V antes dos sensores</text>
+<path d="M1060,710 L1190,710" fill="none" stroke="#d6332a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1190" y="700" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#d6332a" text-anchor="end">5V SENS → VCC</text>
+<path d="M1000,740 L1000,770" fill="none" stroke="#6b7a86" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1000" cy="770" r="4.5" fill="#6b7a86"/>
+<circle cx="1105" cy="710" r="4.5" fill="#d6332a"/>
+<path d="M1105,710 L1105,736.0" fill="none" stroke="#d6332a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1094,736.0 L1116,736.0" fill="none" stroke="#14201b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1094,744.0 L1116,744.0" fill="none" stroke="#14201b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1105,744.0 L1105,770" fill="none" stroke="#1c1f23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1089" y="734.0" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#14201b" text-anchor="start">+</text>
+<text x="1120" y="744.0" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">C4</text>
+<circle cx="1160" cy="710" r="4.5" fill="#d6332a"/>
+<path d="M1160,710 L1160,736.0" fill="none" stroke="#d6332a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1149,736.0 L1171,736.0" fill="none" stroke="#14201b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1149,744.0 L1171,744.0" fill="none" stroke="#14201b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1160,744.0 L1160,770" fill="none" stroke="#1c1f23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1144" y="734.0" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#14201b" text-anchor="start">+</text>
+<text x="1175" y="744.0" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">C5</text>
+<circle cx="1105" cy="770" r="4.5" fill="#6b7a86"/>
+<circle cx="1160" cy="770" r="4.5" fill="#6b7a86"/>
+<path d="M810,770 L1190,770" fill="none" stroke="#6b7a86" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1190" y="788" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#6b7a86" text-anchor="end">GND_SW → GND de S1/S2 e base de R2/R4</text>
+<text x="1190" y="803" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="700" fill="#b42318" text-anchor="end">nunca no GND do sistema</text>
+<circle cx="810" cy="770" r="4.5" fill="#6b7a86"/>
+<path d="M810,770 L810,780" fill="none" stroke="#6b7a86" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="780" y="780" width="60" height="50" rx="6" fill="#2a2f33" stroke="none" stroke-width="1.5"/>
+<text x="810.0" y="803.0" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">Q1</text>
+<text x="810.0" y="819.0" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="400" fill="#d7dde0" text-anchor="middle">BC548 NPN</text>
+<circle cx="810" cy="780" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="816" y="776" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="start">C</text>
+<circle cx="780" cy="805" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="774" y="799" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="end">B</text>
+<circle cx="810" cy="830" r="3.5" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="816" y="844" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="10" font-weight="700" fill="#14201b" text-anchor="start">E</text>
+<path d="M810,830 L810,860" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="810" cy="860" r="4.5" fill="#1c1f23"/>
+<path d="M670,805 L709.0,805" fill="none" stroke="#7a4fc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M741.0,805 L780,805" fill="none" stroke="#7a4fc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="709.0" y="798" width="32" height="14" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="725.0" y="793" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="middle">R8 680Ω</text>
+<text x="662" y="810" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#14201b" text-anchor="end">G5</text>
+<circle cx="720" cy="805" r="4.5" fill="#7a4fc9"/>
+<path d="M720,805 L720,810" fill="none" stroke="#7a4fc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M720,810 L720,819.0" fill="none" stroke="#7a4fc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M720,851.0 L720,860" fill="none" stroke="#7a4fc9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="713" y="819.0" width="14" height="32" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="707" y="840.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="end">R9 100k</text>
+<circle cx="720" cy="860" r="4.5" fill="#1c1f23"/>
+<text x="852" y="802" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="400" fill="#5a6b64" text-anchor="start">G5 alto → Q1 satura →</text>
+<text x="852" y="816" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="400" fill="#5a6b64" text-anchor="start">GND_SW ≈ GND (~0,2 V) → liga</text>
+<rect x="24" y="920" width="290" height="300" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>
+<text x="38" y="944" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Divisor do ECHO (×2)</text>
+<text x="100" y="972" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#1a9a52" text-anchor="middle">ECHO do sensor (5 V)</text>
+<path d="M100,980 L100,995" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M100,995 L100,1014.0" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M100,1046.0 L100,1065" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="93" y="1014.0" width="14" height="32" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="113" y="1035.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="start">R1 1k</text>
+<circle cx="100" cy="1065" r="4.5" fill="#1a9a52"/>
+<path d="M100,1065 L240,1065" fill="none" stroke="#1a9a52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="248" y="1070" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G3</text>
+<path d="M100,1065 L100,1084.0" fill="none" stroke="#6b7a86" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M100,1116.0 L100,1135" fill="none" stroke="#6b7a86" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="93" y="1084.0" width="14" height="32" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="113" y="1105.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="start">R2 1k8</text>
+<path d="M88,1135 L112,1135" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M93,1140 L107,1140" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M97,1145 L103,1145" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="116" y="1152" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#6b7a86" text-anchor="start">GND_SW</text>
+<text x="160" y="1102" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">5 V × 1,8/2,8 = 3,2 V</text>
+<text x="160" y="1117" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">+0,2 V de Q1 = 3,4 V ok</text>
+<text x="40" y="1175" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#1a9a52" text-anchor="start">2º sensor: R3 1k + R4 1k8 → G4</text>
+<text x="40" y="1195" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">base de R2/R4 no GND_SW, não no GND</text>
+<rect x="330" y="920" width="290" height="300" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>
+<text x="344" y="944" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Leitura da célula (G0)</text>
+<text x="410" y="972" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#b5338a" text-anchor="middle">VBAT</text>
+<path d="M410,980 L410,995" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M410,995 L410,1014.0" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M410,1046.0 L410,1065" fill="none" stroke="#b5338a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="403" y="1014.0" width="14" height="32" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="423" y="1035.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="start">R5 2M</text>
+<circle cx="410" cy="1065" r="4.5" fill="#9a5b2e"/>
+<path d="M410,1065 L560,1065" fill="none" stroke="#9a5b2e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="568" y="1070" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="13" font-weight="700" fill="#14201b" text-anchor="start">G0</text>
+<path d="M410,1065 L410,1084.0" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M410,1116.0 L410,1135" fill="none" stroke="#1c1f23" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="403" y="1084.0" width="14" height="32" rx="2" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="423" y="1105.0" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#14201b" text-anchor="start">R6 1M</text>
+<path d="M398,1135 L422,1135" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M403,1140 L417,1140" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M407,1145 L413,1145" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="510" cy="1065" r="4.5" fill="#9a5b2e"/>
+<path d="M510,1065 L510,1096.0" fill="none" stroke="#9a5b2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M499,1096.0 L521,1096.0" fill="none" stroke="#14201b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M499,1104.0 L521,1104.0" fill="none" stroke="#14201b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510,1104.0 L510,1135" fill="none" stroke="#1c1f23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="525" y="1104.0" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">C3 100nF</text>
+<path d="M498,1135 L522,1135" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M503,1140 L517,1140" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M507,1145 L513,1145" fill="none" stroke="#1c1f23" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="346" y="1175" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">4,2 V ÷ 3 = 1,4 V no ADC · ~1,4 µA</text>
+<text x="346" y="1192" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#9a5b2e" text-anchor="start">alerta 3,5 V · corte 3,3 V (firmware)</text>
+<rect x="636" y="920" width="280" height="300" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>
+<text x="650" y="944" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Cada sensor (S1 e S2)</text>
+<rect x="660" y="970" width="110" height="150" rx="6" fill="#1d4f8a" stroke="none" stroke-width="1.5"/>
+<circle cx="690" cy="1002" r="16" fill="#c9d3da" stroke="#7d8a93" stroke-width="2"/>
+<circle cx="740" cy="1002" r="16" fill="#c9d3da" stroke="#7d8a93" stroke-width="2"/>
+<text x="715" y="1045" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">HC-SR04</text>
+<text x="715" y="1060" font-family="Arial,Helvetica,sans-serif" font-size="10" font-weight="400" fill="#cfe0ee" text-anchor="middle">JSN / AJ-SR04M</text>
+<circle cx="680" cy="1112" r="3" fill="#e8c46a"/>
+<circle cx="704" cy="1112" r="3" fill="#e8c46a"/>
+<circle cx="728" cy="1112" r="3" fill="#e8c46a"/>
+<circle cx="752" cy="1112" r="3" fill="#e8c46a"/>
+<text x="785" y="1000" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="12" font-weight="700" fill="#d6332a" text-anchor="start">VCC</text>
+<text x="785" y="1013" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">← 5V SENS (U3)</text>
+<text x="785" y="1026" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="12" font-weight="700" fill="#1f6fd1" text-anchor="start">TRIG</text>
+<text x="785" y="1039" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">← G1 (comum)</text>
+<text x="785" y="1052" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="12" font-weight="700" fill="#1a9a52" text-anchor="start">ECHO</text>
+<text x="785" y="1065" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">→ R1/R2 → G3</text>
+<text x="785" y="1078" font-family="DejaVu Sans Mono,Consolas,monospace" font-size="12" font-weight="700" fill="#6b7a86" text-anchor="start">GND</text>
+<text x="785" y="1091" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">← GND_SW (coletor Q1)</text>
+<text x="652" y="1155" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#1a9a52" text-anchor="start">S2: ECHO → R3/R4 → G4</text>
+<text x="652" y="1172" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">C4/C5 100µF junto a cada sensor</text>
+<text x="652" y="1189" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#5a6b64" text-anchor="start">TRIG direto (3,3 V dispara o sensor)</text>
+<rect x="932" y="920" width="284" height="300" rx="10" fill="#f3f6f4" stroke="#d5ddd8" stroke-width="1.5"/>
+<text x="946" y="944" font-family="Arial,Helvetica,sans-serif" font-size="14" font-weight="700" fill="#14201b" text-anchor="start">Atenção</text>
+<text x="948" y="972" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#b42318" text-anchor="start">Célula: TP4056 de 6 terminais</text>
+<text x="948" y="989" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#14201b" text-anchor="start">(B+ B− OUT+ OUT−). O de 4</text>
+<text x="948" y="1006" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#14201b" text-anchor="start">terminais não protege a célula.</text>
+<text x="948" y="1023" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#b42318" text-anchor="start">USB e célula NUNCA juntos:</text>
+<text x="948" y="1040" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#14201b" text-anchor="start">o 5V da USB iria direto na</text>
+<text x="948" y="1057" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#14201b" text-anchor="start">célula pelo pino 5V (sem diodo).</text>
+<text x="948" y="1074" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#b42318" text-anchor="start">Deep sleep: segurar BOOT (G9)</text>
+<text x="948" y="1091" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#14201b" text-anchor="start">e dar reset para gravar.</text>
+<text x="948" y="1108" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#b42318" text-anchor="start">GND dos sensores e R2/R4 no</text>
+<text x="948" y="1125" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#14201b" text-anchor="start">GND_SW: no GND comum eles</text>
+<text x="948" y="1142" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#14201b" text-anchor="start">ficariam ligados pelo boost.</text>
+<text x="948" y="1159" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#b42318" text-anchor="start">Recarga: USB do TP4056, o nó</text>
+<text x="948" y="1176" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="400" fill="#14201b" text-anchor="start">volta sozinho acima de 3,5 V.</text>
+</svg>
